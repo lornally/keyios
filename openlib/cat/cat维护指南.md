@@ -1,86 +1,110 @@
+# cat 维护指南
 
+面向要改数据、加语言包、发版的人。只想用库看 [cat使用指南.md](cat使用指南.md)。
 
-## 3 库开发
+## 1. 数据源
 
-#### 3.1 设计
+唯一手改的数据源是两个 YAML：
 
-* key.yaml 这里可以增删关键字
+- `key.yaml` —— 关键词 → 图标名。key 唯一，重复 build 直接报错。
 
 ```yaml
-# key.yaml 
-# 格式: 关键词 : 图标名
+# 格式: 关键词: 图标名
 脑图: 脑图
 mindmap: 脑图
 mm: 脑图
 ```
 
-* macos.yaml  
-  * macos使用的图标, 他需要提供key.yaml里面的所有图标名对应的svg
-  * 如果需要增加图标, 则需要修改本文件
-  * 如果要为ios(或者你自己的xxxtheme)单独做一套, 则需要新建ios.yaml或者xxxtheme.yaml
+- `macos.yaml` 
+- ios.yaml  --暂无, 纯示例
+- dark_theme.yaml --暂无, 纯示例
 
 ```yaml
-# macos.yaml 
-# 格式: 图标名 : SVG
+# 格式: 图标名: <svg ...>...</svg>
 脑图: |
   <svg ...>...</svg>
-方格旗右杆: |
-  <svg ...>...</svg>
 ```
 
+为什么分开：同一图标在不同平台/主题下 SVG 可能不同，关键词表不变；一个图标一个 YAML 块，比散落的 SVG 文件好维护。
 
+为什么关键词表是「一个关键词一行」：这种方向 key 天然唯一。反过来写 `图标: [词1, 词2]` 无法保证关键词唯一，是错误格式。
 
-### 3.2 语言包开发
+新增平台/主题：复制 `macos.yaml` 为 `ios.yaml` / `macos-dark.yaml`，`key.yaml` 不动。注意 build 目前只读 `macos.yaml`，加新主题时要在 `tools/build.py` 里加读取和输出逻辑。
 
-- python
-  -  pip 包配置: `pyproject.toml` 
-  - 调用方使用生成的 `cat/_data.py`
-  - 相关文件: cat/python
-- `swift
-  -  调用方使用生成的 `Data.swift`;
-  -  包描述 `Package.swift` 在**仓库根**, target 指到 `openlib/cat/swift/Sources/Cat`.
-  - 相关文件: cat/swift
-- 开发其他语言, 比如ruby
-  - 类似范式, 添加ruby目录
-  - 生成你需要的数据文件.
-  - 写好对应的配置
-  - `tools/build.py`(或者你提供的其他脚本) 生成数据文件
+## 2. 常见改动
 
-### 3.3 生成
+### 加关键词（复用已有图标）
+
+`key.yaml` 加一行 `新词: 已有图标名`，跑 build。
+
+### 加图标
+
+1. `macos.yaml` 加 `新图标名: |` + SVG。
+2. `key.yaml` 至少加一个指向它的关键词。
+3. 跑 build。图标没被任何关键词引用会报错。
+
+### 改 SVG
+
+只改 `macos.yaml` 对应块，跑 build。
+
+## 3. 生成
 
 ```sh
-# 改了 YAML 后跑 `` (需 pyyaml), 重新生成 `python/cat/_data.py` 和 `swift/Sources/Cat/Data.swift`. 两个数据文件入库, 消费方运行时不依赖 YAML .
-
-python3 tools/build.py 
-# 如果没装pyyaml, 那么要安装
-
-# 打semver
-
-
+python3 -m pip install pyyaml        # 只需一次
+python3 openlib/cat/tools/build.py   # 在仓库根执行
 ```
 
+生成并入库：
 
+- `python/cat/_data.py` —— Python 数据
+- `swift/Sources/Cat/Data.swift` —— Swift 数据
+- `图标清单.md` —— 完整图标/关键词对照表
 
+校验（任一失败直接报错）：
 
+- 重复 key
+- 值不是字符串（数字/布尔要加引号）
+- `key.yaml` 引用了 `macos.yaml` 没有的图标
+- `macos.yaml` 有图标没被任何关键词引用
 
+生成物必须提交：pip 和 SPM 直接消费仓库，不会替我们跑 build。不要手改生成物。
 
+## 4. 语言包
 
-### 4 设计理由
+- Python
+  - 包配置 `python/pyproject.toml`，模块 `python/cat/`
+  - 手写 `__init__.py`，生成 `_data.py`
+  - 公开名：`关键词`、`图标`
+- Swift
+  - 包描述 `Package.swift` 在**仓库根**，target 指 `openlib/cat/swift/Sources/Cat`
+  - 手写 `Cat.swift`，生成 `Data.swift`
+  - 公开名：`keywords`、`icons`、`icon(for:)`
+- 其他语言
+  - 目录名用纯拉丁（兼容 nuitka 等打包工具）
+  - 写该语言的包描述和数据入口
+  - 在 `tools/build.py` 加一个写出函数
+  - 生成的数据文件同样入库
 
-1. svg放一个文件, 是因为未来各个平台的svg可能不同, 甚至于不同的theme, svg都可能不同, 如果是散落的文件, 整体的维护就会非常痛苦, 所以我宁肯冗余他, 比如咱们的svg就是macos.yaml
-   1. 由此, 关键字yaml和svgyaml要分开的.
-2. 之前的改良格式是错误的:
+## 5. 发版
 
-```yaml
-# 改良的格式是错的, svg:[key1, key2...]
-脑图: [脑图, mindmap, mm]
-# 不能保证keywords的唯一性
+Python 和 Swift 都把 git tag 当版本源；SPM 不读 `Package.swift` 里的版本号。
 
-# 这个初始格式才是正确的格式:
-脑图: 脑图
-mindmap: 脑图
-mm: 脑图
-# 这个能保证key的唯一性. 
+1. 改 `python/pyproject.toml` 的 `version`。
+2. 提交所有改动（含生成物）。
+3. 打并推送 tag：
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
+4. 消费方即可用 `@v0.1.0` / `from: "0.1.0"`。
 
+当前仓库还没有 tag，`cat` 也还没合并进默认分支；发布前消费方只能用本地 clone。打 tag 并合并后，才可用版本号或默认分支。
+
+## 6. 不要做
+
+- 不要手改 `_data.py` / `Data.swift` / `图标清单.md`。
+- 不要改 Python 公开名 `关键词` / `图标`，也不要改 Swift 的 `keywords` / `icons` / `icon(for:)`；消费方已依赖，要改先协调。
+- 不要漏提交生成物，否则 `pip install` / `swift build` 会坏。
+- `样例代码和设计/` 不参与构建，不要被任何包引用。

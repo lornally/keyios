@@ -43,10 +43,15 @@ mm: 脑图
 
 ### 1.4 新增平台/主题（以 ios.yaml 为样例）
 
-1. 复制 `macos.yaml` 为 `ios.yaml` / `macos-dark.yaml`，改首行注释。
-2. `key.yaml` 不动。
-3. 跑 build。build 自动读取所有 `*.yaml`（除 `key.yaml`），校验每个主题都完整覆盖 `key.yaml` 的图标名。
-4. 目前 Python/Swift/Ruby 数据只从 `macos.yaml` 生成；其它主题只做覆盖校验。要发布某主题的数据包，在 `tools/build.py` 加对应输出。
+```sh
+cp openlib/cat/macos.yaml openlib/cat/ios.yaml
+# 然后把 ios.yaml 首行改成:
+# iOS 平台的图标: 图标名 → SVG.
+```
+
+1. `key.yaml` 不动。
+2. 跑 build。build 自动读取所有 `*.yaml`（除 `key.yaml`），校验每个主题都完整覆盖 `key.yaml` 的图标名。
+3. 目前 Python/Swift/Ruby 数据只从 `macos.yaml` 生成；其它主题只做覆盖校验。要发布某主题的数据包，在 `tools/build.py` 加对应输出。
 
 ## 2. 数据维护
 
@@ -66,8 +71,21 @@ mm: 脑图
 
 ### 2.2 加图标
 
-1. `key.yaml` 加至少一个指向新图标的关键词。
-2. 所有主题 yaml（`macos.yaml`、`ios.yaml`...）都加同名图标 + SVG。
+以新增 `新图标` 为例。
+
+1. `key.yaml` 加一个关键词：
+
+   ```yaml
+   新词: 新图标
+   ```
+
+2. 每个主题 yaml（`macos.yaml`、`ios.yaml`...）都加同名图标：
+
+   ```yaml
+   新图标: |
+     <svg ...>...</svg>
+   ```
+
 3. 跑 build。图标没被任何关键词引用会报错。
 
 ### 2.3 改 SVG
@@ -138,24 +156,53 @@ python3 openlib/cat/tools/build.py   # 在仓库根执行
 
 Python、Ruby 的包版本写在各自配置里；SPM 只认 git tag，不读 `Package.swift` 的版本号。
 
+下面以 `0.1.0` → `0.1.1` 为例。
+
 1. 改版本号：
-   - `python/pyproject.toml` 的 `version`
-   - `ruby/cat.gemspec` 的 `spec.version`
+
+   ```toml
+   # python/pyproject.toml
+   version = "0.1.1"
+   ```
+
+   ```ruby
+   # ruby/cat.gemspec
+   spec.version = "0.1.1"
+   ```
+
 2. 提交所有改动（含生成物）。
-3. 打并推送 tag：
 
-```sh
-# 打tag之前先看tag, 因为同名tag已存在时, 需换下一个版本号，如 `v0.1.1`。
-git tag #列本地 tag；
-git ls-remote --tags origin # 看远程tag
-git fetch --tags # 同步tag
+3. 打 tag 前先看现有 tag：
 
-# 打tag, 并推送
-git tag v0.1.0
-git push origin v0.1.0
-```
+   ```sh
+   git tag                      # 本地 tag
+   git ls-remote --tags origin  # 远程 tag
+   git fetch --tags             # 同步
 
-4. 消费方即可用 `@v0.1.0` / `from: "0.1.0"` 锁版本。
+   # v0.1.1 已存在就换下一个版本号，如 v0.1.2
+   ```
+
+4. 打并推送 tag：
+
+   ```sh
+   git tag v0.1.1
+   git push origin v0.1.1
+   ```
+
+5. 消费方锁这个版本：
+
+   ```sh
+   pip install "git+https://github.com/lornally/keyios.git@v0.1.1#subdirectory=openlib/cat/python"
+   ```
+
+   ```swift
+   .package(url: "https://github.com/lornally/keyios.git", from: "0.1.1")
+   ```
+
+   ```ruby
+   # Gemfile
+   gem "cat", git: "https://github.com/lornally/keyios.git", tag: "v0.1.1", glob: "openlib/cat/ruby/*.gemspec"
+   ```
 
 ## 6. 不要做
 

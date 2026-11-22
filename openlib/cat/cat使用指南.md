@@ -28,7 +28,7 @@ pip install -e ~/keyios/openlib/cat/python
 
 # 发布后可用：pip 直接拉仓库
 pip install "git+https://github.com/lornally/keyios.git#subdirectory=openlib/cat/python"
-pip install "git+https://github.com/lornally/keyios.git@v0.1.0#subdirectory=openlib/cat/python"  # 锁版本
+pip install "git+https://github.com/lornally/keyios.git@v0.1.0#subdirectory=openlib/cat/python"  # 锁版本示例
 pip install "git+ssh://git@github.com/lornally/keyios.git#subdirectory=openlib/cat/python"    # SSH
 ```
 
@@ -80,46 +80,6 @@ icon(for: "脑图")                     // 按图标名取 SVG，不按关键词
 - 整段文本只有一个词时，这个词不认作图标/框词（当正文）；时间戳/链接不受此限。
 - `1.1`-`9.9` 是普通图标条目（小数编号徽标）。
 
-## 5. 常用图标说明
-
-| 图标名 | 含义 |
-| --- | --- |
-| 上升 | 上升箭头 |
-| 灵感灯泡 | 灯泡 |
-| 惊叹之心 | 感叹号 |
-| 问号 | 问号 |
-| 刀叉 | 餐饮 |
-| 红叉 | 无背景手写批改叉, 与对钩同色 |
-| 垃圾桶 | 无盖无纹路的单线开口废纸篓 |
-| 改装 | 单线扳手, 可改装/可换件 |
-| 微调 | 单线三滑杆, 可微调参数 |
-| 直系 | 直系祖先 |
-| 旁系 | 旁系 |
-| 旁系后代 | 旁系的后代 |
-| 分叉 | 分岔路 |
-| 对钩 | 完成勾 |
-| 方格旗右杆 | 终点旗 |
-| 蘑菇云 | 爆炸 |
-| 交叉剑 | 战斗 |
-| 击杀 | 击杀 |
-| 稻穗 | 收获 |
-| todo | 待办 |
-| ing | 进行中 |
-| 沙漏 | 待定 |
-| ai | AI/思考 |
-| 脑图 | 中心节点 + 左右子树（双边脑图） |
-| 睡眠 | 暂缓 |
-| 骰子 | 随机 |
-| 路 | 通路 |
-| 红旗 | 标记 |
-| 北斗 | 注释 |
-| 星星 | 星标 |
-| 本子 | 文档 |
-| 毛选 | 手册 |
-| 苏联 | 备注 |
-| 棋谱 | 棋谱 |
-| 未办框 / 已办框 / 进行框 / 暂缓框 / 待定框 | 可交互状态框 |
-| no0-no9, no81-no86 | 数字编号 |
-| 1.1-9.9 | 小数编号徽标, 彩色圆 + 数字文本 |
+## 5. 图标清单
 
 完整清单（图标名 ↔ 全部触发关键词）见 [图标清单.md](图标清单.md)。

@@ -6,7 +6,7 @@
 
 唯一手改的数据源是两个 YAML：
 
-- `key.yaml` —— 关键词 → 图标名。key 唯一，重复 build 直接报错。
+- `key.yaml` -- 他描述关键字和图标名之间的多对一关系, 关键字必须唯一
 
 ```yaml
 # 格式: 关键词: 图标名
@@ -15,9 +15,9 @@ mindmap: 脑图
 mm: 脑图
 ```
 
-- `macos.yaml` 
-- ios.yaml  --暂无, 纯示例
-- dark_theme.yaml --暂无, 纯示例
+- `macos.yaml` -- 这是一类yaml, 表明图标名和他的svg之间的一对一关系, 可能有很多, 例如还可以有: 
+  - ios.yaml  
+  - dark_theme.yaml 
 
 ```yaml
 # 格式: 图标名: <svg ...>...</svg>

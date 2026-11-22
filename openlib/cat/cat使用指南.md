@@ -19,17 +19,19 @@ YAML 是标准，Python / Swift 包是生成产物。消费方自己把文本切
 
 包在 `openlib/cat/python`，`#subdirectory` 不能少。
 
-**当前还没发布**：仓库没有 tag，`cat` 也还没合并进默认分支。现在接入用本地 clone；下面的 git 方式在发布后可用。
-
 ```sh
-# 当前可用：本地 clone + editable（改 YAML 并重跑 build 后立即生效）
+# 直接拉取
+pip install "git+https://github.com/lornally/keyios.git#subdirectory=openlib/cat/python"
+
+# 锁版本
+pip install "git+https://github.com/lornally/keyios.git@v0.1.0#subdirectory=openlib/cat/python"
+
+# SSH
+pip install "git+ssh://git@github.com/lornally/keyios.git#subdirectory=openlib/cat/python"
+
+# 本地开发（改 YAML 并重跑 build 后立即生效）
 git clone git@github.com:lornally/keyios.git ~/keyios
 pip install -e ~/keyios/openlib/cat/python
-
-# 发布后可用：pip 直接拉仓库
-pip install "git+https://github.com/lornally/keyios.git#subdirectory=openlib/cat/python"
-pip install "git+https://github.com/lornally/keyios.git@v0.1.0#subdirectory=openlib/cat/python"  # 锁版本示例
-pip install "git+ssh://git@github.com/lornally/keyios.git#subdirectory=openlib/cat/python"    # SSH
 ```
 
 ```py
@@ -47,14 +49,13 @@ def svg_of(word):
 
 ## 3. Swift
 
-包描述在**仓库根**的 `Package.swift`，product 名 `Cat`。当前还没发布，先用本地路径；发布后再改成 URL。下面按 clone 到 `/Users/xxx/keyios` 举例，`package:` 要对应 clone 目录名。
+包描述在**仓库根**的 `Package.swift`，product 名 `Cat`。本地路径按 clone 到 `/Users/xxx/keyios` 举例，`package:` 要对应 clone 目录名。
 
 ```swift
 // Package.swift
 dependencies: [
-    .package(path: "/Users/xxx/keyios"),   // 当前可用
-    // 发布后：.package(url: "https://github.com/lornally/keyios.git", from: "0.1.0")
-    // 或跟分支：.package(url: "https://github.com/lornally/keyios.git", branch: "main")
+    .package(url: "https://github.com/lornally/keyios.git", from: "0.1.0"),
+    // 本地开发：.package(path: "/Users/xxx/keyios")
 ],
 targets: [
     .executableTarget(

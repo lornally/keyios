@@ -25,17 +25,41 @@ mm: 脑图
   <svg ...>...</svg>
 ```
 
-为什么分开：同一图标在不同平台/主题下 SVG 可能不同，关键词表不变；一个图标一个 YAML 块，比散落的 SVG 文件好维护。
+### 1.1 设计理由
 
-为什么关键词表是「一个关键词一行」：这种方向 key 天然唯一。反过来写 `图标: [词1, 词2]` 无法保证关键词唯一，是错误格式。
+1. 为什么不维护成很多svg文件：
 
-新增平台/主题：复制 `macos.yaml` 为 `ios.yaml` / `macos-dark.yaml`，`key.yaml` 不动。注意 build 目前只读 `macos.yaml`，加新主题时要在 `tools/build.py` 里加读取和输出逻辑。
+   1. 这样会导致无法使用中文给svg文件命名. 英文的snake/bbq/camel都非常唠叨, 不利于含义表达.
 
-## 2. 常见改动
+   1. 这样会导致多个theme/平台的维护变复杂, 大家都用同一个svg就会导致这个svg的维护复杂, 不如每个theme/平台一个yaml简洁清晰.
 
-### 加关键词（复用已有图标）
+2. 为什么关键词表不写成: `图标名: [关键词1, 关键词2]`：
 
-`key.yaml` 加一行 `新词: 已有图标名`，跑 build。
+   * 因为这种写法无法保证关键词唯一. 会导致他对应的svg图标成为一个随机选择.
+
+### 1.2 新增平台/主题：
+
+1. 复制 `macos.yaml` 为 `ios.yaml` / `macos-dark.yaml`，`key.yaml` 不动。
+2. 在 `tools/build.py` 里加此yaml的读取和输出逻辑。
+3. 特别注意, 这个yaml要完全覆盖key.yaml中的图标词范畴.
+
+## 2. 数据维护
+
+> 参考: 5. 改动流程
+
+### 2.1 加关键词（复用已有图标）
+
+1. 给key.yaml加一行
+
+```yaml
+# 格式: 关键词: 图标名
+脑图: 脑图
+mindmap: 脑图
+mm: 脑图
+
+#  这里给脑图这个图标, 新增了思维导图这个关键词
+思维导图: 脑图
+```
 
 ### 加图标
 
@@ -46,6 +70,26 @@ mm: 脑图
 ### 改 SVG
 
 只改 `macos.yaml` 对应块，跑 build。
+
+## 3. 语言包维护
+
+### 4.1 已有的语言包
+
+- Python
+  - 包配置 `python/pyproject.toml`，模块 `python/cat/`
+  - 手写 `__init__.py`，生成 `_data.py`
+  - 公开名：`关键词`、`图标`
+- Swift
+  - 包描述 `Package.swift` 在**仓库根**，target 指 `openlib/cat/swift/Sources/Cat`
+  - 手写 `Cat.swift`，生成 `Data.swift`
+  - 公开名：`keywords`、`icons`、`icon(for:)`
+
+### 4.2 开发新的语言包
+
+- 目录名用纯拉丁（避免被打包工具坑）
+- 写该语言的包描述和数据入口
+- 在 `tools/build.py` 加一个写出函数
+- 生成的数据文件同样入库
 
 ## 3. 生成
 
@@ -69,21 +113,7 @@ python3 openlib/cat/tools/build.py   # 在仓库根执行
 
 生成物必须提交：pip 和 SPM 直接消费仓库，不会替我们跑 build。不要手改生成物。
 
-## 4. 语言包
 
-- Python
-  - 包配置 `python/pyproject.toml`，模块 `python/cat/`
-  - 手写 `__init__.py`，生成 `_data.py`
-  - 公开名：`关键词`、`图标`
-- Swift
-  - 包描述 `Package.swift` 在**仓库根**，target 指 `openlib/cat/swift/Sources/Cat`
-  - 手写 `Cat.swift`，生成 `Data.swift`
-  - 公开名：`keywords`、`icons`、`icon(for:)`
-- 其他语言
-  - 目录名用纯拉丁（兼容 nuitka 等打包工具）
-  - 写该语言的包描述和数据入口
-  - 在 `tools/build.py` 加一个写出函数
-  - 生成的数据文件同样入库
 
 ## 5. 发版
 
@@ -94,17 +124,34 @@ Python 和 Swift 都把 git tag 当版本源；SPM 不读 `Package.swift` 里的
 3. 打并推送 tag：
 
 ```sh
+# 查看当前tag,  这样是所有的tag吗 ?? 
+git tag 
+# 打一个新的tag.
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-4. 消费方即可用 `@v0.1.0` / `from: "0.1.0"`。
-
-当前仓库还没有 tag，`cat` 也还没合并进默认分支；发布前消费方只能用本地 clone。打 tag 并合并后，才可用版本号或默认分支。
+4. 消费方即可用 `@v0.1.0` / `from: "0.1.0"` 锁版本。
 
 ## 6. 不要做
 
 - 不要手改 `_data.py` / `Data.swift` / `图标清单.md`。
-- 不要改 Python 公开名 `关键词` / `图标`，也不要改 Swift 的 `keywords` / `icons` / `icon(for:)`；消费方已依赖，要改先协调。
-- 不要漏提交生成物，否则 `pip install` / `swift build` 会坏。
-- `样例代码和设计/` 不参与构建，不要被任何包引用。
+- 不要手改/删:  Python 公开名 `关键词` / `图标`， Swift 的 `keywords` / `icons` / `icon(for:)`；这些都是生成内容.
+- key.yaml和平台/theme.yaml 的增删改要加公告.
+- 生成的python/swift....语言代码也要在库中被提交, 因为别人实际依赖的是这些生成的代码.
+- 中文名的目录/文件名不参与编译, 不要被代码引用
+
+## 7. 改动总流程分3步
+
+```sh
+# 1. 修改yaml等, 参见: 段落2-常见修改, 短缩4-语言包维护
+
+# 2. 编译, 参见: 段落3, 生成
+python3 openlib/cat/tools/build.py   # 在仓库根执行
+# 3. 发布, 参见: 段落5, 发版
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+
+

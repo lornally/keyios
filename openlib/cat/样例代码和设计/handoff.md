@@ -12,10 +12,10 @@ icon 关键词标准: `key.yaml` (关键词 → 图标名, key 唯一) + `macos.
 - `key.yaml` / `macos.yaml` —— **唯一手改的数据源**. 值必须是字符串 (数字/布尔要加引号).
 - `tools/build.py` —— YAML → `python/cat/_data.py` + `swift/Sources/Cat/Data.swift` + `图标清单.md`. 需要 `pyyaml`.
 - `python/` —— pip 包: `pyproject.toml` + `cat/__init__.py` (手写) + `cat/_data.py` (生成).
-  本地: `pip install <本目录>/python`; 发版后可从 git: `pip install "git+https://github.com/lornally/keyios.git@v0.1.0#subdirectory=openlib/cat/python"`.
+  本地: `pip install <本目录>/python`; 从 git: `pip install "git+https://github.com/lornally/keyios.git@v0.1.0#subdirectory=openlib/cat/python"`.
   然后 `from cat import 关键词, 图标`. `build/`、`*.egg-info/`、`__pycache__/` 不入库.
 - `swift/Sources/Cat/` —— SPM 源码: `Cat.swift` (手写) + `Data.swift` (生成); 包描述 `Package.swift` 在**仓库根** (mios/keyios 根, target 指 `openlib/cat/swift/Sources/Cat`).
-  用法: 当前 `.package(path: "/.../keyios")` (远程还没发布); 发布后 `.package(url: "https://github.com/lornally/keyios.git", from: "0.1.0")`. `import Cat`, 用 `keywords` / `icons` / `icon(for:)`.
+  用法: `.package(url: "https://github.com/lornally/keyios.git", from: "0.1.0")`, `import Cat`, 用 `keywords` / `icons` / `icon(for:)`.
 - `样例代码和设计/` —— 设计稿/样例, 文件名故意中文, 不参与构建, 不要被任何包引用.
 - `cat使用指南.md` / `cat维护指南.md` —— 使用与维护文档.
 - `图标清单.md` —— build 生成的完整图标/关键词对照表.
@@ -49,7 +49,6 @@ python3 tools/build.py
 - 471 个关键词, 173 个图标 (含 81 个 `1.1`-`9.9` 小数徽标).
 - 数据来自原 keyp 的 `s9svgtxt.py`.
 - Swift 包已用 `swift build` 验证编译通过.
-- 仓库还没有 git tag; `cat` 也还没合并进默认分支, 发布前消费方只能用本地 clone.
 
 ## 消费方联动
 

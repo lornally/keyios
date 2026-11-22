@@ -4,9 +4,11 @@
 
 ## 1. 数据源
 
-唯一手改的数据源是两个 YAML：
+手改的数据源是两类 YAML。
 
-- `key.yaml` -- 他描述关键字和图标名之间的多对一关系, 关键字必须唯一
+### 1.1 key.yaml
+
+关键词 → 图标名，多对一；关键词必须唯一。
 
 ```yaml
 # 格式: 关键词: 图标名
@@ -15,41 +17,42 @@ mindmap: 脑图
 mm: 脑图
 ```
 
-- `macos.yaml` -- 这是一类yaml, 表明图标名和他的svg之间的一对一关系, 可能有很多, 例如还可以有: 
-  - ios.yaml  
-  - dark_theme.yaml 
+### 1.2 主题 yaml
+
+图标名 → SVG，一对一；每个平台/主题一个文件。目前有：
+
+- `macos.yaml` —— 基础主题，Python/Swift/Ruby 数据都从它生成。
+- `ios.yaml` —— 样例，目前内容与 `macos.yaml` 相同，按需替换。
+
+还可以加 `macos-dark.yaml` 等。
 
 ```yaml
-# 格式: 图标名: <svg ...>...</svg>
+# 格式: 图标名: |
+#   <svg ...>...</svg>
 脑图: |
   <svg ...>...</svg>
 ```
 
-### 1.1 设计理由
+### 1.3 设计理由
 
-1. 为什么不维护成很多svg文件：
+1. 为什么不维护成很多 svg 文件：
+   - 无法用中文给 svg 文件命名；英文的 snake/bbq/camel 都唠叨，不利于表达含义。
+   - 多个主题/平台共用同一个 svg 会让维护变复杂；每个主题/平台一个 yaml 更清晰。
+2. 为什么关键词表不写成 `图标名: [关键词1, 关键词2]`：
+   - 这种写法无法保证关键词唯一。关键词不唯一时，它对应的 svg 会变成随机选择。
 
-   1. 这样会导致无法使用中文给svg文件命名. 英文的snake/bbq/camel都非常唠叨, 不利于含义表达.
+### 1.4 新增平台/主题（以 ios.yaml 为样例）
 
-   1. 这样会导致多个theme/平台的维护变复杂, 大家都用同一个svg就会导致这个svg的维护复杂, 不如每个theme/平台一个yaml简洁清晰.
-
-2. 为什么关键词表不写成: `图标名: [关键词1, 关键词2]`：
-
-   * 因为这种写法无法保证关键词唯一. 会导致他对应的svg图标成为一个随机选择.
-
-### 1.2 新增平台/主题：
-
-1. 复制 `macos.yaml` 为 `ios.yaml` / `macos-dark.yaml`，`key.yaml` 不动。
-2. 在 `tools/build.py` 里加此yaml的读取和输出逻辑。
-3. 特别注意, 这个yaml要完全覆盖key.yaml中的图标词范畴.
+1. 复制 `macos.yaml` 为 `ios.yaml` / `macos-dark.yaml`，改首行注释。
+2. `key.yaml` 不动。
+3. 跑 build。build 自动读取所有 `*.yaml`（除 `key.yaml`），校验每个主题都完整覆盖 `key.yaml` 的图标名。
+4. 目前 Python/Swift/Ruby 数据只从 `macos.yaml` 生成；其它主题只做覆盖校验。要发布某主题的数据包，在 `tools/build.py` 加对应输出。
 
 ## 2. 数据维护
 
-> 参考: 5. 改动流程
-
 ### 2.1 加关键词（复用已有图标）
 
-1. 给key.yaml加一行
+给 `key.yaml` 加一行：
 
 ```yaml
 # 格式: 关键词: 图标名
@@ -57,23 +60,23 @@ mm: 脑图
 mindmap: 脑图
 mm: 脑图
 
-#  这里给脑图这个图标, 新增了思维导图这个关键词
+# 给脑图这个图标新增关键词
 思维导图: 脑图
 ```
 
-### 加图标
+### 2.2 加图标
 
-1. `macos.yaml` 加 `新图标名: |` + SVG。
-2. `key.yaml` 至少加一个指向它的关键词。
+1. `key.yaml` 加至少一个指向新图标的关键词。
+2. 所有主题 yaml（`macos.yaml`、`ios.yaml`...）都加同名图标 + SVG。
 3. 跑 build。图标没被任何关键词引用会报错。
 
-### 改 SVG
+### 2.3 改 SVG
 
-只改 `macos.yaml` 对应块，跑 build。
+改对应主题 yaml 的块，跑 build。
 
 ## 3. 语言包维护
 
-### 4.1 已有的语言包
+### 3.1 已有语言包
 
 - Python
   - 包配置 `python/pyproject.toml`，模块 `python/cat/`
@@ -83,15 +86,32 @@ mm: 脑图
   - 包描述 `Package.swift` 在**仓库根**，target 指 `openlib/cat/swift/Sources/Cat`
   - 手写 `Cat.swift`，生成 `Data.swift`
   - 公开名：`keywords`、`icons`、`icon(for:)`
+- Ruby
+  - 包描述 `ruby/cat.gemspec`
+  - 手写 `ruby/lib/cat.rb`，生成 `ruby/lib/cat/data.rb`
+  - 公开名：`Cat::KEYWORDS`、`Cat::ICONS`、`Cat.svg`
 
-### 4.2 开发新的语言包
+### 3.2 开发新的语言包（以 ruby 为样例）
 
-- 目录名用纯拉丁（避免被打包工具坑）
-- 写该语言的包描述和数据入口
-- 在 `tools/build.py` 加一个写出函数
-- 生成的数据文件同样入库
+现成样例 `ruby/`：
 
-## 3. 生成
+```text
+ruby/
+├── cat.gemspec          # 包描述
+└── lib/
+    ├── cat.rb           # 手写入口
+    └── cat/
+        └── data.rb      # build 生成
+```
+
+照抄这四步：
+
+1. 新建 `xxx/`，目录名用纯拉丁（避免被打包工具坑）。
+2. 写该语言的包描述和数据入口，公开名固定（参考 `ruby/lib/cat.rb`）。
+3. 在 `tools/build.py` 加 `写xxx(关键词表, 图标表)`，并在 `__main__` 调用。
+4. 跑 build，提交生成的数据文件。
+
+## 4. 生成
 
 ```sh
 python3 -m pip install pyyaml        # 只需一次
@@ -102,31 +122,35 @@ python3 openlib/cat/tools/build.py   # 在仓库根执行
 
 - `python/cat/_data.py` —— Python 数据
 - `swift/Sources/Cat/Data.swift` —— Swift 数据
+- `ruby/lib/cat/data.rb` —— Ruby 数据
 - `图标清单.md` —— 完整图标/关键词对照表
 
 校验（任一失败直接报错）：
 
 - 重复 key
 - 值不是字符串（数字/布尔要加引号）
-- `key.yaml` 引用了 `macos.yaml` 没有的图标
-- `macos.yaml` 有图标没被任何关键词引用
+- 主题 yaml 缺 `key.yaml` 里的图标
+- 主题 yaml 有多余图标（没被任何关键词引用）
 
-生成物必须提交：pip 和 SPM 直接消费仓库，不会替我们跑 build。不要手改生成物。
-
-
+生成物必须提交：pip / SPM / Bundler 直接消费仓库，不会替我们跑 build。不要手改生成物。
 
 ## 5. 发版
 
-Python 和 Swift 都把 git tag 当版本源；SPM 不读 `Package.swift` 里的版本号。
+Python、Ruby 的包版本写在各自配置里；SPM 只认 git tag，不读 `Package.swift` 的版本号。
 
-1. 改 `python/pyproject.toml` 的 `version`。
+1. 改版本号：
+   - `python/pyproject.toml` 的 `version`
+   - `ruby/cat.gemspec` 的 `spec.version`
 2. 提交所有改动（含生成物）。
 3. 打并推送 tag：
 
 ```sh
-# 查看当前tag,  这样是所有的tag吗 ?? 
-git tag 
-# 打一个新的tag.
+# 打tag之前先看tag, 因为同名tag已存在时, 需换下一个版本号，如 `v0.1.1`。
+git tag #列本地 tag；
+git ls-remote --tags origin # 看远程tag
+git fetch --tags # 同步tag
+
+# 打tag, 并推送
 git tag v0.1.0
 git push origin v0.1.0
 ```
@@ -135,23 +159,14 @@ git push origin v0.1.0
 
 ## 6. 不要做
 
-- 不要手改 `_data.py` / `Data.swift` / `图标清单.md`。
-- 不要手改/删:  Python 公开名 `关键词` / `图标`， Swift 的 `keywords` / `icons` / `icon(for:)`；这些都是生成内容.
-- key.yaml和平台/theme.yaml 的增删改要加公告.
-- 生成的python/swift....语言代码也要在库中被提交, 因为别人实际依赖的是这些生成的代码.
-- 中文名的目录/文件名不参与编译, 不要被代码引用
+- 不要手改 `_data.py` / `Data.swift` / `data.rb` / `图标清单.md`。
+- 不要改 Python 公开名 `关键词` / `图标`，不要改 Swift 的 `keywords` / `icons` / `icon(for:)`，不要改 Ruby 的 `Cat::KEYWORDS` / `Cat::ICONS` / `Cat.svg`；因为消费方已依赖。
+- `key.yaml` 和主题 yaml 的增删改要公告。
+- 生成的 Python/Swift/Ruby 代码要提交，别人实际依赖的是这些生成代码。
+- 中文名的目录/文件名不参与编译，不要被代码引用。
 
-## 7. 改动总流程分3步
+## 7. 改动总流程
 
-```sh
-# 1. 修改yaml等, 参见: 段落2-常见修改, 短缩4-语言包维护
-
-# 2. 编译, 参见: 段落3, 生成
-python3 openlib/cat/tools/build.py   # 在仓库根执行
-# 3. 发布, 参见: 段落5, 发版
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-
-
+1. 改 YAML，见第 2 节。
+2. 跑 build，见第 4 节。
+3. 发版，见第 5 节。

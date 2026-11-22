@@ -74,13 +74,29 @@ keywords["mm"].flatMap { icons[$0] }  // 关键词 → SVG
 icon(for: "脑图")                     // 按图标名取 SVG，不按关键词
 ```
 
-## 4. 匹配规则（建议，消费方自己实现）
+## 4. Ruby
+
+```ruby
+# Gemfile
+gem "cat", git: "https://github.com/lornally/keyios.git", glob: "openlib/cat/ruby/*.gemspec"
+# 本地开发：gem "cat", path: "/Users/xxx/keyios/openlib/cat/ruby"
+```
+
+```ruby
+require "cat"
+
+Cat::KEYWORDS["mm"]   # "脑图"
+Cat::ICONS["脑图"]     # "<svg ...>"
+Cat.svg("mm")         # 关键词 → SVG
+```
+
+## 5. 匹配规则（建议，消费方自己实现）
 
 - 分隔符 = 空白 / `_` / 行首尾；关键词必须是独立 token（`牛奶done` 不匹配，`牛奶 done` 匹配）。
 - 以“框”结尾且在关键词表中 = 框词（可交互状态框）；其余 = 图标。
 - 整段文本只有一个词时，这个词不认作图标/框词（当正文）；时间戳/链接不受此限。
 - `1.1`-`9.9` 是普通图标条目（小数编号徽标）。
 
-## 5. 图标清单
+## 6. 图标清单
 
 完整清单（图标名 ↔ 全部触发关键词）见 [图标清单.md](图标清单.md)。

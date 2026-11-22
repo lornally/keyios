@@ -12,9 +12,10 @@ icon 关键词标准: `key.yaml` (关键词 → 图标名, key 唯一) + `macos.
 - `key.yaml` / `macos.yaml` —— **唯一手改的数据源**. 值必须是字符串 (数字/布尔要加引号).
 - `tools/build.py` —— YAML → `python/cat/_data.py` + `swift/Sources/Cat/Data.swift`. 需要 `pyyaml`.
 - `python/` —— pip 包: `pyproject.toml` + `cat/__init__.py` (手写) + `cat/_data.py` (生成).
-  用法: `pip install <本目录>/python`, 然后 `from cat import 关键词, 图标`.
-- `swift/Sources/Cat/` —— SPM 源码: `Cat.swift` (手写) + `Data.swift` (生成); 包描述 `Package.swift` 在**仓库根** (SPM 的 git 依赖要求).
-  用法: `.package(path: "<本目录>")`, `import Cat`, 用 `keywords` / `icons` / `icon(for:)`.
+  本地: `pip install <本目录>/python`; 从 git: `pip install "git+https://github.com/lornally/keyios.git@v0.1.0#subdirectory=openlib/cat/python"`.
+  然后 `from cat import 关键词, 图标`.
+- `swift/Sources/Cat/` —— SPM 源码: `Cat.swift` (手写) + `Data.swift` (生成); 包描述 `Package.swift` 在**仓库根** (mios/keyios 根, target 指 `openlib/cat/swift/Sources/Cat`).
+  用法: `.package(url: "https://github.com/lornally/keyios.git", from: "0.1.0")`, `import Cat`, 用 `keywords` / `icons` / `icon(for:)`.
 - `样例代码和设计/` —— 设计稿/样例, 文件名故意中文, 不参与构建, 不要被任何包引用.
 - `必读.md` —— 标准定义 (匹配规则/设计理由).
 

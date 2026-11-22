@@ -12,7 +12,7 @@
 - `rd18todo.dog` — 待办聚合需求脑图
 - `样例/` — D1.dog (解析输入) / D4.blood.md (内存结构) / D10.security_scope.jsonc (凭证)
 
-注: RD12 / rd18todo 是需求脑图, 含历史设想和未实现内容; 以 spec 为准.
+注: RD12 / rd18todo 是 dot2 需求脑图原文. 本目录是快照, 不逐条标注实现状态; 现行规则以 `../spec/格式.md` 和 dot2 `11需求架构本源` 为准.
 
 ## 代码 (dot2 原实现, 纯逻辑部分)
 

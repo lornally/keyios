@@ -33,10 +33,12 @@ def _decimal_badge(text):
         '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48">'
         f'<circle cx="24" cy="24" r="22" fill="{bg}"{stroke}/>'
         f'<text x="24" y="32" text-anchor="middle" font-size="22" fill="{fg}" '
-        'font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">'
+        'font-weight="300">'
         f"{text}</text></svg>"
     )
 
+
+# 特别注意不能生成font-family="Helvetica Neue, Arial, sans-serif", 这个等于是默认对方系统有这几个字体, 不能有这个默认.
 
 svgdic.update(
     {f" {i}.{j}": _decimal_badge(f"{i}.{j}") for i in "123456789" for j in "123456789"}

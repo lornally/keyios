@@ -79,7 +79,7 @@ mm: 脑图
    新词: 新图标
    ```
 
-2. 每个主题 yaml（`macos.yaml`、`ios.yaml`...）都加同名图标：
+2. 每个主题 yaml（`macos.yaml`、`ios.yaml`...）都加同名图标。SVG 不要写 `font-family`，见 2.3：
 
    ```yaml
    新图标: |
@@ -90,7 +90,8 @@ mm: 脑图
 
 ### 2.3 改 SVG
 
-改对应主题 yaml 的块，跑 build。
+- 不要写字体指定（`font-family` / `font-face` / `font:`）：不能假定用户系统有该字体。文字只保留 `font-size` / `fill`，让渲染器用默认字体。
+- 改对应主题 yaml 的块，跑 build；build 会直接拒绝带字体指定的 SVG。
 
 ## 3. 语言包维护
 
@@ -149,6 +150,7 @@ python3 openlib/cat/tools/build.py   # 在仓库根执行
 - 值不是字符串（数字/布尔要加引号）
 - 主题 yaml 缺 `key.yaml` 里的图标
 - 主题 yaml 有多余图标（没被任何关键词引用）
+- SVG 里指定了字体（`font-family` / `font-face` / `font:`）
 
 生成物必须提交：pip / SPM / Bundler 直接消费仓库，不会替我们跑 build。不要手改生成物。
 
@@ -208,6 +210,7 @@ Python、Ruby 的包版本写在各自配置里；SPM 只认 git tag，不读 `P
 
 - 不要手改 `_data.py` / `Data.swift` / `data.rb` / `图标清单.md`。
 - 不要改 Python 公开名 `关键词` / `图标`，不要改 Swift 的 `keywords` / `icons` / `icon(for:)`，不要改 Ruby 的 `Cat::KEYWORDS` / `Cat::ICONS` / `Cat.svg`；因为消费方已依赖。
+- 不要在 SVG 里写字体指定（`font-family` / `font-face` / `font:`）；不能假定用户系统有该字体。
 - `key.yaml` 和主题 yaml 的增删改要公告。
 - 生成的 Python/Swift/Ruby 代码要提交，别人实际依赖的是这些生成代码。
 - 中文名的目录/文件名不参与编译，不要被代码引用。

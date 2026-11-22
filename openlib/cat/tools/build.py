@@ -52,6 +52,16 @@ def 读cat():
         多余 = sorted(set(表) - 图标集)
         if 缺 or 多余:
             raise ValueError(f"{名} 与 key.yaml 对不上: 缺={缺} 多余={多余}")
+        带字体 = sorted(
+            图标名
+            for 图标名, svg in 表.items()
+            if any(x in svg.lower() for x in ("font-family", "font-face", "font:"))
+        )
+        if 带字体:
+            raise ValueError(
+                f"{名} 这些图标指定了字体 (font-family / font-face / font:): {带字体}; "
+                "不能假定用户系统有该字体"
+            )
         主题表[名] = 表
     if _基础主题 not in 主题表:
         raise ValueError(f"缺少基础主题 {_基础主题}")

@@ -661,7 +661,7 @@ public let icons: [String: String] = [
   <circle cx="24" cy="24" r="20" fill="none" stroke="#fff" stroke-width="2"/>
   <!-- 白色数字 0 -->
   <text x="24" y="36" text-anchor="middle"
-        font-size="34" fill="#fff" font-family="Helvetica Neue,Arial, sans-serif" font-weight="200">0</text>
+        font-size="34" fill="#fff" font-weight="200">0</text>
 </svg>
 """#,
     "no1": #"""
@@ -694,7 +694,7 @@ public let icons: [String: String] = [
   <circle cx="24" cy="24" r="20" fill="none" stroke="#fff" stroke-width="2"/>
   <!-- 白色数字 8 -->
   <text x="24" y="36" text-anchor="middle"
-        font-size="34" fill="#fff" font-family="Helvetica Neue,Arial, sans-serif" font-weight="200">8</text>
+        font-size="34" fill="#fff" font-weight="200">8</text>
 </svg>
 """#,
     "no9": #"""
@@ -1253,246 +1253,246 @@ public let icons: [String: String] = [
 </svg>
 """#,
     "1.1": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">1.1</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">1.1</text></svg>
 """#,
     "1.2": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">1.2</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">1.2</text></svg>
 """#,
     "1.3": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">1.3</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">1.3</text></svg>
 """#,
     "1.4": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">1.4</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">1.4</text></svg>
 """#,
     "1.5": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">1.5</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">1.5</text></svg>
 """#,
     "1.6": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">1.6</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">1.6</text></svg>
 """#,
     "1.7": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">1.7</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">1.7</text></svg>
 """#,
     "1.8": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">1.8</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">1.8</text></svg>
 """#,
     "1.9": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">1.9</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FFEAA7"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">1.9</text></svg>
 """#,
     "2.1": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">2.1</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">2.1</text></svg>
 """#,
     "2.2": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">2.2</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">2.2</text></svg>
 """#,
     "2.3": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">2.3</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">2.3</text></svg>
 """#,
     "2.4": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">2.4</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">2.4</text></svg>
 """#,
     "2.5": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">2.5</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">2.5</text></svg>
 """#,
     "2.6": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">2.6</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">2.6</text></svg>
 """#,
     "2.7": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">2.7</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">2.7</text></svg>
 """#,
     "2.8": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">2.8</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">2.8</text></svg>
 """#,
     "2.9": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">2.9</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#45B7D1"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">2.9</text></svg>
 """#,
     "3.1": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">3.1</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">3.1</text></svg>
 """#,
     "3.2": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">3.2</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">3.2</text></svg>
 """#,
     "3.3": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">3.3</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">3.3</text></svg>
 """#,
     "3.4": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">3.4</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">3.4</text></svg>
 """#,
     "3.5": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">3.5</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">3.5</text></svg>
 """#,
     "3.6": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">3.6</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">3.6</text></svg>
 """#,
     "3.7": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">3.7</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">3.7</text></svg>
 """#,
     "3.8": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">3.8</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">3.8</text></svg>
 """#,
     "3.9": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">3.9</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF6B6B"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">3.9</text></svg>
 """#,
     "4.1": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">4.1</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">4.1</text></svg>
 """#,
     "4.2": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">4.2</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">4.2</text></svg>
 """#,
     "4.3": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">4.3</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">4.3</text></svg>
 """#,
     "4.4": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">4.4</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">4.4</text></svg>
 """#,
     "4.5": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">4.5</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">4.5</text></svg>
 """#,
     "4.6": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">4.6</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">4.6</text></svg>
 """#,
     "4.7": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">4.7</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">4.7</text></svg>
 """#,
     "4.8": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">4.8</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">4.8</text></svg>
 """#,
     "4.9": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">4.9</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#BB8FCE"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">4.9</text></svg>
 """#,
     "5.1": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">5.1</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">5.1</text></svg>
 """#,
     "5.2": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">5.2</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">5.2</text></svg>
 """#,
     "5.3": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">5.3</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">5.3</text></svg>
 """#,
     "5.4": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">5.4</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">5.4</text></svg>
 """#,
     "5.5": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">5.5</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">5.5</text></svg>
 """#,
     "5.6": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">5.6</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">5.6</text></svg>
 """#,
     "5.7": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">5.7</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">5.7</text></svg>
 """#,
     "5.8": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">5.8</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">5.8</text></svg>
 """#,
     "5.9": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">5.9</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#FF9500"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">5.9</text></svg>
 """#,
     "6.1": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">6.1</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">6.1</text></svg>
 """#,
     "6.2": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">6.2</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">6.2</text></svg>
 """#,
     "6.3": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">6.3</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">6.3</text></svg>
 """#,
     "6.4": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">6.4</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">6.4</text></svg>
 """#,
     "6.5": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">6.5</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">6.5</text></svg>
 """#,
     "6.6": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">6.6</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">6.6</text></svg>
 """#,
     "6.7": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">6.7</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">6.7</text></svg>
 """#,
     "6.8": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">6.8</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">6.8</text></svg>
 """#,
     "6.9": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">6.9</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#96CEB4"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">6.9</text></svg>
 """#,
     "7.1": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">7.1</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">7.1</text></svg>
 """#,
     "7.2": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">7.2</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">7.2</text></svg>
 """#,
     "7.3": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">7.3</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">7.3</text></svg>
 """#,
     "7.4": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">7.4</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">7.4</text></svg>
 """#,
     "7.5": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">7.5</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">7.5</text></svg>
 """#,
     "7.6": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">7.6</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">7.6</text></svg>
 """#,
     "7.7": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">7.7</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">7.7</text></svg>
 """#,
     "7.8": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">7.8</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">7.8</text></svg>
 """#,
     "7.9": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">7.9</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#C7947A"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">7.9</text></svg>
 """#,
     "8.1": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">8.1</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-weight="300">8.1</text></svg>
 """#,
     "8.2": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">8.2</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-weight="300">8.2</text></svg>
 """#,
     "8.3": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">8.3</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-weight="300">8.3</text></svg>
 """#,
     "8.4": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">8.4</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-weight="300">8.4</text></svg>
 """#,
     "8.5": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">8.5</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-weight="300">8.5</text></svg>
 """#,
     "8.6": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">8.6</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-weight="300">8.6</text></svg>
 """#,
     "8.7": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">8.7</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-weight="300">8.7</text></svg>
 """#,
     "8.8": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">8.8</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-weight="300">8.8</text></svg>
 """#,
     "8.9": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">8.9</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#000000" stroke="#ffffff" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#ffffff" font-weight="300">8.9</text></svg>
 """#,
     "9.1": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">9.1</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">9.1</text></svg>
 """#,
     "9.2": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">9.2</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">9.2</text></svg>
 """#,
     "9.3": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">9.3</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">9.3</text></svg>
 """#,
     "9.4": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">9.4</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">9.4</text></svg>
 """#,
     "9.5": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">9.5</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">9.5</text></svg>
 """#,
     "9.6": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">9.6</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">9.6</text></svg>
 """#,
     "9.7": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">9.7</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">9.7</text></svg>
 """#,
     "9.8": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">9.8</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">9.8</text></svg>
 """#,
     "9.9": #"""
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-family="Helvetica Neue, Arial, sans-serif" font-weight="300">9.9</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7DC6F"/><text x="24" y="32" text-anchor="middle" font-size="22" fill="#000000" font-weight="300">9.9</text></svg>
 """#,
 ]

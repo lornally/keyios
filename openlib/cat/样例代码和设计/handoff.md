@@ -2,21 +2,21 @@
 
 ## 这是什么
 
-icon 关键词标准: `keywords.yaml` (关键词 → 图标名, key 唯一) + `macos.yaml` (图标名 → SVG).
+icon 关键词标准: `key.yaml` (关键词 → 图标名, key 唯一) + `macos.yaml` (图标名 → SVG).
 各语言目录把它包装成该语言的原生包, 消费方用自己语言的工具链引入.
 
 现有消费方: keyp 的 `code/s9svgtxt.py` (`from cat import 关键词, 图标`).
 
 ## 目录
 
-- `keywords.yaml` / `macos.yaml` —— **唯一手改的数据源**. 值必须是字符串 (数字/布尔要加引号).
+- `key.yaml` / `macos.yaml` —— **唯一手改的数据源**. 值必须是字符串 (数字/布尔要加引号).
 - `tools/build.py` —— YAML → `python/cat/_data.py` + `swift/Sources/Cat/Data.swift`. 需要 `pyyaml`.
 - `python/` —— pip 包: `pyproject.toml` + `cat/__init__.py` (手写) + `cat/_data.py` (生成).
   用法: `pip install <本目录>/python`, 然后 `from cat import 关键词, 图标`.
-- `swift/` —— SPM 包: `Package.swift` + `Sources/Cat/Cat.swift` (手写) + `Sources/Cat/Data.swift` (生成).
-  用法: `.package(path: "<本目录>/swift")`, `import Cat`, 用 `keywords` / `icons` / `icon(for:)`.
+- `swift/Sources/Cat/` —— SPM 源码: `Cat.swift` (手写) + `Data.swift` (生成); 包描述 `Package.swift` 在**仓库根** (SPM 的 git 依赖要求).
+  用法: `.package(path: "<本目录>")`, `import Cat`, 用 `keywords` / `icons` / `icon(for:)`.
 - `样例代码和设计/` —— 设计稿/样例, 文件名故意中文, 不参与构建, 不要被任何包引用.
-- `readme.md` —— 标准定义 (匹配规则/设计理由).
+- `必读.md` —— 标准定义 (匹配规则/设计理由).
 
 ## 改数据后的唯一流程
 

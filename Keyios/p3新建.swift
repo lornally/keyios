@@ -20,7 +20,7 @@ struct 新建V: View {
     ZStack {
       Theme.background.ignoresSafeArea()
 
-      VStack(spacing: 14) {
+      VStack(spacing: Theme.间距.s16) {
         Text("📝 新建页（占位）")
           .font(.title2)
           .foregroundStyle(Theme.primaryText)
@@ -35,7 +35,7 @@ struct 新建V: View {
 
         Button("关闭") { dismiss() }
           .foregroundStyle(Theme.accent)
-          .padding(.top, 8)
+          .padding(.top, Theme.间距.s8)
       }
     }
     .preferredColorScheme(.dark)

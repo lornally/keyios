@@ -151,7 +151,7 @@ struct 列表v: View {
               // 行内边距/行高/分隔线起点全用系统默认（对齐备忘录）。
               // 以前这里是自己 .listRowInsets(EdgeInsets()) + 单行里的 13/14。
               .listRowBackground(Theme.rowBackground)
-              .listRowSeparatorTint(Color.white.opacity(0.08))
+              .listRowSeparatorTint(Theme.分隔线)
           }
         } header: {
           Text(块.标题)

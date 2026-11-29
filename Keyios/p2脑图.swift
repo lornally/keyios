@@ -42,7 +42,7 @@ struct 脑图V: View {
           .tint(Theme.accent)
 
       case .失败(let 说明):
-        VStack(spacing: 10) {
+        VStack(spacing: Theme.间距.s8) {
           Text("读不到日记")
             .font(.headline)
             .foregroundStyle(Theme.primaryText)
@@ -51,7 +51,7 @@ struct 脑图V: View {
             .foregroundStyle(Theme.secondaryText)
             .multilineTextAlignment(.center)
         }
-        .padding(24)
+        .padding(Theme.间距.s24)
 
       case .完成:
         ScrollView {
@@ -62,9 +62,9 @@ struct 脑图V: View {
               列表树
             }
           }
-          .padding(.horizontal, 14)
-          .padding(.top, 6)
-          .padding(.bottom, 38)
+          .padding(.horizontal, Theme.间距.s16)
+          .padding(.top, Theme.间距.s8)
+          .padding(.bottom, Theme.间距.s40)
         }
       }
     }
@@ -94,6 +94,7 @@ struct 脑图V: View {
   /// 两种样式吃同一份, 所以切换样式时折叠状态不会丢。
   private var 行们: [行项] {
     var 结果: [行项] = []
+    let 色板 = Theme.脑图.色板
     for (序, 节点) in 树.enumerated() {
       展开(节点, 层: 0, 色: 色板[序 % 色板.count], 出: &结果)
     }
@@ -124,12 +125,13 @@ struct 脑图V: View {
     }
   }
 
-  /// 各层上下留白。一级保持宽松, 二级略收, 三级及以下贴成一块 ——
+  /// 各层上下留白。数值全部来自 Theme.间距（4pt 尺）：
+  /// 一级宽松, 二级收一档, 三级及以下贴成一块 ——
   /// 行与行之间就是字体默认行高, 不再额外加 lineSpacing。
   private func 行留白(_ 层: Int) -> (顶: CGFloat, 底: CGFloat) {
     switch 层 {
-    case 0: return (5, 8)
-    case 1: return (2, 3)
+    case 0: return (Theme.间距.s4, Theme.间距.s8)
+    case 1: return (0, Theme.间距.s4)
     default: return (0, 0)
     }
   }
@@ -151,11 +153,11 @@ struct 脑图V: View {
         }
       }
       .frame(minHeight: 行.层 == 0 ? 26 : 0)
-      .padding(.leading, 24 + CGFloat(行.层) * 24)  // 每层右移 24
-      .padding(.trailing, 8)
+      .padding(.leading, Theme.间距.s24 + CGFloat(行.层) * Theme.间距.s24)  // 每层右移 24
+      .padding(.trailing, Theme.间距.s8)
       .padding(.top, 留白.顶)
       .padding(.bottom, 留白.底)
-      .padding(.top, 行.层 == 0 && !首行 ? 16 : 0)  // 两丛之间留空
+      .padding(.top, 行.层 == 0 && !首行 ? Theme.间距.s16 : 0)  // 两丛之间留空
       .frame(maxWidth: .infinity, alignment: .leading)
       // 折叠热区: 行首 22pt 宽的隐形竖条, 一级正好盖住圆点
       .overlay(alignment: .leading) {
@@ -163,7 +165,7 @@ struct 脑图V: View {
           Color.clear
             .frame(width: 22)
             .contentShape(Rectangle())
-            .offset(x: CGFloat(行.层) * 24)
+            .offset(x: CGFloat(行.层) * Theme.间距.s24)
             .onTapGesture { 切换折叠(行.节点) }
         }
       }
@@ -182,23 +184,23 @@ struct 脑图V: View {
 
   private func 列表行(_ 行: 行项, 首行: Bool) -> some View {
     let 留白 = 行留白(行.层)
-    return HStack(alignment: .top, spacing: 10) {
+    return HStack(alignment: .top, spacing: Theme.间距.s8) {
       标记区(行)
       内容(行)
         .frame(minHeight: 行.层 == 0 ? 26 : 0)
     }
-    .padding(.leading, 4)
-    .padding(.trailing, 8)
+    .padding(.leading, Theme.间距.s4)
+    .padding(.trailing, Theme.间距.s8)
     .padding(.top, 留白.顶)
     .padding(.bottom, 留白.底)
-    .padding(.top, 行.层 == 0 && !首行 ? 16 : 0)
+    .padding(.top, 行.层 == 0 && !首行 ? Theme.间距.s16 : 0)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private func 标记区(_ 行: 行项) -> some View {
     let 点径: [CGFloat] = [11, 8.5, 7, 6, 5]
     let 径 = 点径[min(行.层, 点径.count - 1)]
-    return HStack(spacing: 5) {
+    return HStack(spacing: Theme.间距.s4) {
       ForEach(0...行.层, id: \.self) { _ in
         Circle().fill(行.色).frame(width: 径, height: 径)
       }
@@ -303,17 +305,17 @@ struct 脑图V: View {
   // ── 颜色: 上色开关只换文字/时间/图标, 不换圆点和线 ──
   private func 正文颜色(_ 行: 行项) -> Color {
     if 文字同色 { return 行.色 }
-    return 行.层 == 0 ? .white : 正文灰白
+    return 行.层 == 0 ? Theme.primaryText : Theme.脑图.正文灰白
   }
 
   private func 时间颜色(_ 行: 行项) -> Color {
-    文字同色 ? 行.色.混(时间灰, 0.45) : 时间灰
+    文字同色 ? 行.色.混(Theme.脑图.时间灰, 0.45) : Theme.脑图.时间灰
   }
 
   private func 图标配色(_ 色: Color) -> (背景: Color, 字色: Color) {
     文字同色
       ? (色.opacity(0.12), 色.混(.white, 0.22))
-      : (Color.white.opacity(0.08), 图标灰)
+      : (Color.white.opacity(0.08), Theme.脑图.图标灰)
   }
 
   // MARK: - 折叠 / 编辑
@@ -443,7 +445,7 @@ struct 脑图V: View {
   // MARK: - 底部控制条
 
   private var 控制条: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: Theme.间距.s8) {
       styleSwitch
 
       Button {
@@ -467,14 +469,14 @@ struct 脑图V: View {
       }
       .buttonStyle(.plain)
     }
-    .padding(5)
+    .padding(Theme.间距.s4)
     .background(Capsule().fill(Theme.barBackground))
-    .padding(.horizontal, 14)
-    .padding(.bottom, 6)
+    .padding(.horizontal, Theme.间距.s16)  // 和正文的左右边距对齐
+    .padding(.bottom, Theme.间距.s8)
   }
 
   private var styleSwitch: some View {
-    HStack(spacing: 2) {
+    HStack(spacing: Theme.间距.s4) {
       ForEach(树样式.allCases) { 项 in
         Button {
           样式 = 项
@@ -490,8 +492,8 @@ struct 脑图V: View {
     Text(名称)
       .font(.system(size: 13, weight: .medium))
       .foregroundStyle(选中 ? Theme.accent : Color.white.opacity(0.55))
-      .padding(.horizontal, 12)
-      .frame(height: 26)
+      .padding(.horizontal, Theme.间距.s12)
+      .frame(height: 28)  // 28 + 上下各 4 = 36, 和旧的 26 + 上下各 5 总高一致
       .background(Capsule().fill(选中 ? Theme.accent.opacity(0.15) : .clear))
   }
 }
@@ -615,19 +617,7 @@ private struct 连线层: View {
 
 // MARK: - 配色
 
-private let 色板: [Color] = [
-  Color(hex: "#FFEAA7"),
-  Color(hex: "#A8D8C9"),
-  Color(hex: "#A9C7FF"),
-  Color(hex: "#F3B7C6"),
-  Color(hex: "#F6C28B"),
-  Color(hex: "#C9B6FF"),
-]
-
-private let 正文灰白 = Color(hex: "#EDEDF0")
-private let 时间灰 = Color(hex: "#8C8C92")
-private let 图标灰 = Color(hex: "#BDBDC3")
-
+// 色板和各档灰都在 Theme.脑图 里 (改颜色只改 Theme.swift)。
 // SwiftUI 没有现成的两色混合, 同色模式下时间/图标要按比例调。
 private extension Color {
   /// t = 0 是自己, t = 1 是另一个

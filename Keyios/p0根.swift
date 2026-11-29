@@ -48,7 +48,7 @@ struct 根V: View {
   /// 目录一列出来就切到列表 (列表自己一行一行长出来), 所以这一页只管
   /// "还没拿到名单"的那段等待 —— 说清在等什么 (正在连接 iCloud…), 别干转圈。
   private var 加载页: some View {
-    VStack(spacing: 18) {
+    VStack(spacing: Theme.间距.s16) {
       Text("Keyios")
         .font(.system(size: 32, weight: .semibold))
         .foregroundStyle(Theme.accent)
@@ -61,13 +61,13 @@ struct 根V: View {
         .font(.footnote)
         .foregroundStyle(Theme.secondaryText)
     }
-    .padding(.horizontal, 40)
+    .padding(.horizontal, Theme.间距.s40)
   }
 
   // MARK: - 出错页
 
   private func 出错页(_ 说明: String) -> some View {
-    VStack(spacing: 12) {
+    VStack(spacing: Theme.间距.s12) {
       Text("读不到日记")
         .font(.headline)
         .foregroundStyle(Theme.primaryText)

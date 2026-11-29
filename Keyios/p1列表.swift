@@ -148,10 +148,10 @@ struct 列表v: View {
             单行V(日记: d)
               .contentShape(Rectangle())  // 整行都可点（默认只有文字可点）
               .onTapGesture { path.append(d) }
-              .listRowInsets(EdgeInsets())  // 行内边距由 单行V 自己给
+              // 行内边距/行高/分隔线起点全用系统默认（对齐备忘录）。
+              // 以前这里是自己 .listRowInsets(EdgeInsets()) + 单行里的 13/14。
               .listRowBackground(Theme.rowBackground)
               .listRowSeparatorTint(Color.white.opacity(0.08))
-              .alignmentGuide(.listRowSeparatorLeading) { _ in 14 }
           }
         } header: {
           Text(块.标题)

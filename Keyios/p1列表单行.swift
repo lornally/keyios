@@ -46,11 +46,9 @@ struct 单行V: View {
     .lineLimit(1)  // 一行放不下就截断（不折行）。想改成允许折两行就删掉这行。
     .frame(maxWidth: .infinity, alignment: .leading)
 
-    // 内边距：上下 13、左右 14。数字直接改就能看效果。
+    // 行距和左右留白都交给 List 的默认值（对齐备忘录），这里不再自己给 padding。
     // 背景不在这里画 —— 一整个分块共用一张圆角底, 行与行之间只隔一根线
     // (见 p1列表.swift 的 分块/listContent)。
-    .padding(.vertical, 13)
-    .padding(.horizontal, 14)
   }
 }
 
@@ -73,23 +71,29 @@ private func 拆时间(_ 摘要: String) -> (时间: String?, 正文: String) {
 // #Preview：不是 app 会跑的代码，只是给编辑器/预览工具"单独画这一屏"用。
 // 这里挑了三行不同"时间远近"的（今天 / 前天 / 上月X日），方便一眼看出
 // 文件名缩减后长短不一、摘要条数不一样时长什么样。
+// 用真的 List 来装 —— 预览里的行距/缩进就是 app 里系统给的那套。
 // （完整说明见 p1列表.swift 末尾）
 // ────────────────────────────────────────────────────────────────────────────
 #Preview {
   ZStack {
     Theme.background.ignoresSafeArea()
-    VStack(spacing: 0) {
-      单行V(日记: 日记表["26-10-16_日记"]!)
-      Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, 14)
-      单行V(日记: 日记表["26-10-14_日记"]!)
-      Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, 14)
-      单行V(日记: 日记表["26-09-16_日记"]!)
+    List {
+      Section {
+        ForEach(["26-10-16_日记", "26-10-14_日记", "26-09-16_日记"], id: \.self) { 名 in
+          单行V(日记: 日记表[名]!)
+            .listRowBackground(Theme.rowBackground)
+            .listRowSeparatorTint(Color.white.opacity(0.08))
+        }
+      } header: {
+        Text("本周")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(Theme.secondaryText)
+          .textCase(nil)
+      }
     }
-    .background(
-      RoundedRectangle(cornerRadius: 16, style: .continuous)
-        .fill(Theme.rowBackground))
-    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-    .padding(.horizontal, 12)
+    .listStyle(.insetGrouped)
+    .listSectionSpacing(.compact)
+    .scrollContentBackground(.hidden)
   }
   .preferredColorScheme(.dark)
 }

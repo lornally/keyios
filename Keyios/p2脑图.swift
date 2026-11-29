@@ -9,6 +9,7 @@
 // ============================================================================
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct 脑图V: View {
 
@@ -28,6 +29,11 @@ struct 脑图V: View {
   @FocusState private var 焦点: String?
   @Environment(\.displayScale) private var 显示倍率
   @Environment(\.defaultMinListRowHeight) private var 默认行高
+
+  // ── 拖动 ──
+  @State private var 拖动id: String?
+  @State private var 拖放提示: 拖放位置?
+  @State private var 行高们: [String: CGFloat] = [:]
 
   private enum 载入状态: Equatable {
     case 加载中
@@ -155,9 +161,55 @@ struct 脑图V: View {
           EdgeInsets(
             top: 0, leading: Theme.间距.s16, bottom: 0, trailing: Theme.间距.s16)
         )
+        // 记行高, 拖放的"上缝/节点/下缝"按行高的比例判断
+        .background {
+          GeometryReader { geo in
+            Color.clear.preference(key: 行高键.self, value: [行.id: geo.size.height])
+          }
+        }
+        // 拖：行中间 = 当儿子；行上下 1/4 = 当兄弟
+        .onDrag {
+          self.拖动id = 行.id
+          return NSItemProvider(object: 行.id as NSString)
+        }
+        .onDrop(
+          of: [.plainText],
+          delegate: 行拖放(
+            目标id: 行.id,
+            高度: 行高们[行.id] ?? 默认行高,
+            能放: { self.能放(到: $0) },
+            提示: { self.拖放提示 = $0 },
+            清提示: {
+              if self.拖放提示?.目标id == 行.id { self.拖放提示 = nil }
+            },
+            放到: { self.放到(到: $0) }
+          )
+        )
+        .overlay(alignment: .top) {
+          if 拖放提示 == .前(行.id) { 插入线 }
+        }
+        .overlay(alignment: .bottom) {
+          if 拖放提示 == .后(行.id) { 插入线 }
+        }
+        .background {
+          if 拖放提示 == .儿子(行.id) {
+            RoundedRectangle(cornerRadius: 8).fill(Theme.accent.opacity(0.15))
+          }
+        }
+        // 滑动删除: 系统手势/动画
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+          if !编辑中 {
+            Button(role: .destructive) {
+              withAnimation { self.删除节点(id: 行.id) }
+            } label: {
+              Label("删除", systemImage: "trash")
+            }
+          }
+        }
       }
     }
     .listStyle(.insetGrouped)  // 和列表页同一套系统样式, 不自己铺底色
+    .onPreferenceChange(行高键.self) { 行高们 = $0 }
   }
 
   // MARK: - 方案 1: 左轴树
@@ -213,6 +265,14 @@ struct 脑图V: View {
       }
     }
     .allowsHitTesting(false)
+  }
+
+  /// 拖到行上/下缝隙时显示的插入线
+  private var 插入线: some View {
+    Capsule()
+      .fill(Theme.accent)
+      .frame(height: 2)
+      .padding(.horizontal, Theme.间距.s8)
   }
 
   // MARK: - 方案 2: 列表 + 圆点阶梯
@@ -434,6 +494,127 @@ struct 脑图V: View {
     折叠中 = 集
   }
 
+  // MARK: - 删除 / 拖动
+
+  /// 滑动删除。折叠的节点删整枝；展开的只删本行，儿子给上一行（哥哥/父亲）。
+  private func 删除节点(id: String) {
+    删(&树, id: id)
+    if 焦点 == id { 焦点 = nil }
+    if 待聚焦 == id { 待聚焦 = nil }
+  }
+
+  @discardableResult
+  private func 删(_ 列表: inout [脑图节点], id: String) -> Bool {
+    if let i = 列表.firstIndex(where: { $0.id == id }) {
+      let 节点 = 列表[i]
+      if 折叠中.contains(id) {
+        清掉折叠(节点)
+        列表.remove(at: i)
+      } else {
+        let 子 = 节点.子
+        列表.remove(at: i)
+        折叠中.remove(id)
+        if !子.isEmpty {
+          if i > 0 {
+            列表[i - 1].子.append(contentsOf: 子)
+            折叠中.remove(列表[i - 1].id)  // 上一行原本折叠的话, 展开才能看到新儿子
+          } else {
+            列表.insert(contentsOf: 子, at: i)
+          }
+        }
+      }
+      return true
+    }
+    for j in 列表.indices {
+      if 删(&列表[j].子, id: id) { return true }
+    }
+    return false
+  }
+
+  private func 清掉折叠(_ 节点: 脑图节点) {
+    折叠中.remove(节点.id)
+    for 子 in 节点.子 { 清掉折叠(子) }
+  }
+
+  /// 拖放能不能落：不能拖到自己身上，也不能拖进自己的子树（会成环）。
+  private func 能放(到 位置: 拖放位置) -> Bool {
+    guard let 拖动id else { return false }
+    let 目标id = 位置.目标id
+    guard 目标id != 拖动id else { return false }
+    guard let 节点 = 找节点(树, id: 拖动id) else { return false }
+    return !含(节点, id: 目标id)
+  }
+
+  private func 放到(到 位置: 拖放位置) {
+    guard let 拖动id else { return }
+    let 目标id = 位置.目标id
+    guard 找节点(树, id: 目标id) != nil else { return }
+
+    withAnimation {
+      guard let 节点 = 取出(&树, id: 拖动id) else { return }
+      switch 位置 {
+      case .儿子:
+        _ = 插成儿子(&树, 目标id: 目标id, 节点: 节点)
+        折叠中.remove(目标id)  // 目标折叠的话, 展开才能看到新儿子
+      case .前:
+        _ = 插成兄弟(&树, 目标id: 目标id, 节点: 节点, 后面: false)
+      case .后:
+        _ = 插成兄弟(&树, 目标id: 目标id, 节点: 节点, 后面: true)
+      }
+    }
+    self.拖动id = nil
+    拖放提示 = nil
+  }
+
+  private func 找节点(_ 列表: [脑图节点], id: String) -> 脑图节点? {
+    for 节点 in 列表 {
+      if 节点.id == id { return 节点 }
+      if let 找 = 找节点(节点.子, id: id) { return 找 }
+    }
+    return nil
+  }
+
+  private func 含(_ 节点: 脑图节点, id: String) -> Bool {
+    节点.id == id || 节点.子.contains { 含($0, id: id) }
+  }
+
+  @discardableResult
+  private func 取出(_ 列表: inout [脑图节点], id: String) -> 脑图节点? {
+    if let i = 列表.firstIndex(where: { $0.id == id }) {
+      return 列表.remove(at: i)
+    }
+    for j in 列表.indices {
+      if let 节点 = 取出(&列表[j].子, id: id) { return 节点 }
+    }
+    return nil
+  }
+
+  @discardableResult
+  private func 插成儿子(_ 列表: inout [脑图节点], 目标id: String, 节点: 脑图节点) -> Bool {
+    for i in 列表.indices {
+      if 列表[i].id == 目标id {
+        列表[i].子.append(节点)
+        return true
+      }
+      if 插成儿子(&列表[i].子, 目标id: 目标id, 节点: 节点) { return true }
+    }
+    return false
+  }
+
+  @discardableResult
+  private func 插成兄弟(
+    _ 列表: inout [脑图节点], 目标id: String, 节点: 脑图节点, 后面: Bool
+  ) -> Bool {
+    if let i = 列表.firstIndex(where: { $0.id == 目标id }) {
+      列表.insert(节点, at: 后面 ? i + 1 : i)
+      return true
+    }
+    for j in 列表.indices {
+      if 插成兄弟(&列表[j].子, 目标id: 目标id, 节点: 节点, 后面: 后面) { return true }
+    }
+    return false
+  }
+
   // MARK: - 从磁盘装载
 
   /// 目录探测和读文件都可能等 iCloud, 整体扔到后台线程 (和 根V 同一套路).
@@ -554,6 +735,70 @@ private struct 行项: Identifiable {
   /// 本行分隔线的左起点：一级从轴开始；其余让出圆角，接在主干拐弯后面
   var 分隔线起点: CGFloat {
     层 == 0 ? Theme.脑图.轴x : 主干x + Theme.脑图.折角
+  }
+}
+
+// MARK: - 拖动
+
+private enum 拖放位置: Equatable {
+  case 儿子(String)  // 落到行中间: 当儿子
+  case 前(String)  // 落到行上 1/4: 排到前面当兄弟
+  case 后(String)  // 落到行下 1/4: 排到后面当兄弟
+
+  var 目标id: String {
+    switch self {
+    case .儿子(let id), .前(let id), .后(let id): id
+    }
+  }
+}
+
+private struct 行拖放: DropDelegate {
+  let 目标id: String
+  let 高度: CGFloat
+  let 能放: (拖放位置) -> Bool
+  let 提示: (拖放位置?) -> Void
+  let 清提示: () -> Void
+  let 放到: (拖放位置) -> Void
+
+  private func 位置(_ info: DropInfo) -> 拖放位置 {
+    if info.location.y < 高度 * 0.25 { return .前(目标id) }
+    if info.location.y > 高度 * 0.75 { return .后(目标id) }
+    return .儿子(目标id)
+  }
+
+  func validateDrop(info: DropInfo) -> Bool {
+    能放(位置(info))
+  }
+
+  func dropUpdated(info: DropInfo) -> DropProposal? {
+    let 位 = 位置(info)
+    guard 能放(位) else {
+      清提示()
+      return DropProposal(operation: .cancel)
+    }
+    提示(位)
+    return DropProposal(operation: .move)
+  }
+
+  func dropExited(info: DropInfo) {
+    清提示()
+  }
+
+  func performDrop(info: DropInfo) -> Bool {
+    let 位 = 位置(info)
+    guard 能放(位) else {
+      清提示()
+      return false
+    }
+    放到(位)
+    return true
+  }
+}
+
+private struct 行高键: PreferenceKey {
+  static var defaultValue: [String: CGFloat] { [:] }
+  static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
+    value.merge(nextValue()) { _, 新 in 新 }
   }
 }
 

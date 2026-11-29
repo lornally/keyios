@@ -42,16 +42,10 @@ struct 脑图V: View {
           .tint(Theme.accent)
 
       case .失败(let 说明):
-        VStack(spacing: Theme.间距.s8) {
-          Text("读不到日记")
-            .font(.headline)
-            .foregroundStyle(Theme.primaryText)
-          Text(说明)
-            .font(.footnote)
-            .foregroundStyle(Theme.secondaryText)
-            .multilineTextAlignment(.center)
-        }
-        .padding(Theme.间距.s24)
+        ContentUnavailableView(
+          "读不到日记",
+          systemImage: "exclamationmark.triangle",
+          description: Text(说明))
 
       case .完成:
         ScrollView {
@@ -277,7 +271,7 @@ struct 脑图V: View {
   private func 图标徽(_ 文本: String, 色: Color) -> some View {
     let (背景, 字色) = 图标配色(色)
     return Text(文本)
-      .font(.system(size: 10, weight: .semibold))
+      .font(.caption2.weight(.semibold))
       .tracking(0.5)
       .foregroundStyle(字色)
       .padding(.horizontal, 5)
@@ -290,7 +284,7 @@ struct 脑图V: View {
   private func 折叠徽(_ 行: 行项) -> some View {
     Button { 切换折叠(行.节点) } label: {
       Text("+\(行.节点.后代数)")
-        .font(.system(size: 10.5, weight: .semibold))
+        .font(.caption2.weight(.semibold))
         .foregroundStyle(行.色)
         .padding(.horizontal, 6)
         .padding(.vertical, 1)
@@ -489,10 +483,10 @@ struct 脑图V: View {
 
   private func 小胶囊(_ 名称: String, 选中: Bool) -> some View {
     Text(名称)
-      .font(.system(size: 13, weight: .medium))
+      .font(.footnote.weight(.medium))
       .foregroundStyle(选中 ? Theme.accent : Color.white.opacity(0.55))
       .padding(.horizontal, Theme.间距.s12)
-      .frame(height: 28)  // 28 + 上下各 4 = 36, 和旧的 26 + 上下各 5 总高一致
+      .frame(minHeight: 28)  // 最小 28, 大字号时跟着文字长高, 不剪字
       .background(Capsule().fill(选中 ? Theme.accent.opacity(0.15) : .clear))
   }
 }

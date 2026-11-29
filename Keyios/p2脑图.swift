@@ -127,6 +127,9 @@ struct 脑图V: View {
         父 = 父们[现父]
       }
       行们[序].竖线层 = 层集
+      if let 父 = 父们[序] {
+        行们[序].是否末子 = 末子[父] == 序
+      }
     }
   }
 
@@ -152,7 +155,6 @@ struct 脑图V: View {
           EdgeInsets(
             top: 0, leading: Theme.间距.s16, bottom: 0, trailing: Theme.间距.s16)
         )
-        .listRowSeparatorTint(Theme.分隔线)
       }
     }
     .listStyle(.insetGrouped)  // 和列表页同一套系统样式, 不自己铺底色
@@ -182,19 +184,32 @@ struct 脑图V: View {
       }
   }
 
-  /// 这一行要画的竖向主干（祖先层）。线只到行底，和 List 的分隔线相接。
+  /// 这一行要画的竖向主干（祖先层）。线只到行底，和 List 的分隔线相接；
+  /// 直接父那一根在行底拐一个圆角，横向交给系统的分隔线。
   private func 竖线(_ 行: 行项) -> some View {
     Canvas { 画布, 尺寸 in
       let 线宽 = Theme.脑图.线宽像素 / 显示倍率
+      let 色 = Color(uiColor: .separator)
+      let 圆角 = Theme.脑图.折角
+      let 高 = 尺寸.height
+
       for 层 in 行.竖线层 {
         let x = Theme.间距.s24 + CGFloat(层) * Theme.间距.s24 + Theme.脑图.主干偏移
+        let 是直接父 = 层 == 行.层 - 1
+
         var 线 = Path()
         线.move(to: CGPoint(x: x, y: 0))
-        线.addLine(to: CGPoint(x: x, y: 尺寸.height))
-        画布.stroke(
-          线,
-          with: .color(行.色.opacity(Theme.脑图.线色深)),
-          lineWidth: 线宽)
+        线.addLine(to: CGPoint(x: x, y: 是直接父 && 行.是否末子 ? 高 - 圆角 : 高))
+        画布.stroke(线, with: .color(色), lineWidth: 线宽)
+
+        if 是直接父 {
+          var 拐 = Path()
+          拐.move(to: CGPoint(x: x, y: 高 - 圆角))
+          拐.addQuadCurve(
+            to: CGPoint(x: x + 圆角, y: 高),
+            control: CGPoint(x: x, y: 高))
+          画布.stroke(拐, with: .color(色), lineWidth: 线宽)
+        }
       }
     }
     .allowsHitTesting(false)
@@ -526,13 +541,19 @@ private struct 行项: Identifiable {
   let 色: Color
   /// 这一行要画的祖先主干层级（0 起，不含本行）
   var 竖线层: [Int] = []
+  /// 是不是爹的最后一个儿子（决定主干在行底收口还是继续往下）
+  var 是否末子 = false
 
   var id: String { 节点.id }
 
-  /// 本行分隔线的左起点：一级从轴开始，其余从父主干开始
+  /// 父主干（也是本行竖线）的 x
+  var 主干x: CGFloat {
+    Theme.间距.s24 + CGFloat(层) * Theme.间距.s24 - Theme.脑图.主干偏移
+  }
+
+  /// 本行分隔线的左起点：一级从轴开始；其余让出圆角，接在主干拐弯后面
   var 分隔线起点: CGFloat {
-    let 正文左 = Theme.间距.s24 + CGFloat(层) * Theme.间距.s24
-    return 层 == 0 ? Theme.脑图.轴x : 正文左 - Theme.脑图.主干偏移
+    层 == 0 ? Theme.脑图.轴x : 主干x + Theme.脑图.折角
   }
 }
 

@@ -148,7 +148,6 @@ struct 列表v: View {
             }
             // 行底色、行内边距、行高、分隔线、行尾箭头全用系统默认（对齐备忘录）。
             // 以前是自己接手势、自己 .listRowInsets + 单行里的 13/14 + 自定义行底色。
-            .listRowSeparatorTint(Theme.分隔线)
           }
         } header: {
           Text(块.标题)

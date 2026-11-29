@@ -81,7 +81,6 @@ private func 拆时间(_ 摘要: String) -> (时间: String?, 正文: String) {
       Section {
         ForEach(["26-10-16_日记", "26-10-14_日记", "26-09-16_日记"], id: \.self) { 名 in
           单行V(日记: 日记表[名]!)
-            .listRowSeparatorTint(Theme.分隔线)
         }
       } header: {
         Text("本周")

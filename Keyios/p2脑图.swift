@@ -108,12 +108,10 @@ struct 脑图V: View {
             列表行(行)
           }
         }
-        .listRowBackground(Color.clear)
         .listRowSeparatorTint(Theme.分隔线)
       }
     }
-    .listStyle(.plain)
-    .scrollContentBackground(.hidden)
+    .listStyle(.insetGrouped)  // 和列表页同一套系统样式, 不自己铺底色
   }
 
   // MARK: - 方案 1: 左轴树

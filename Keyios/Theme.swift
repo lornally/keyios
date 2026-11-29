@@ -29,9 +29,6 @@ enum Theme {
   /// 次要文字（摘要里的时间）：半透明白
   static let secondaryText = Color.white.opacity(0.70)
 
-  /// 列表行的底色：很淡的一层白，做成"胶囊"的样子
-  static let rowBackground = Color.white.opacity(0.07)
-
   /// 列表行与行之间的发丝线（列表页和它的预览共用）
   static let 分隔线 = Color.white.opacity(0.08)
 
@@ -55,10 +52,8 @@ enum Theme {
   enum 脑图 {
     static let 线宽像素: CGFloat = 2  // 物理像素, 除以屏幕倍率后才是 pt
     static let 线色深 = 0.5
-    static let 轴x: CGFloat = 12  // 一级横线的起点
-    static let 折角: CGFloat = 7  // 父子拐弯的圆角
+    static let 轴x: CGFloat = 12  // 一级行分隔线的起点
     static let 主干偏移: CGFloat = 12  // 主干在儿子正文左边几 pt
-    static let 底线间距: CGFloat = 4  // 底线画在文字盒下方几 pt
 
     /// 一丛一色: 一级节点按出现顺序取, 后代跟同一色。
     /// 第一色就是主色 —— 改 accent, 这里自动跟着变。

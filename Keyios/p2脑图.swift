@@ -26,6 +26,8 @@ struct 脑图V: View {
   /// 进编辑态时各节点的正文: 提交时如果被清空, 用它还原
   @State private var 编辑快照: [String: String] = [:]
   @FocusState private var 焦点: String?
+  @Environment(\.displayScale) private var 显示倍率
+  @Environment(\.defaultMinListRowHeight) private var 默认行高
 
   private enum 载入状态: Equatable {
     case 加载中
@@ -81,6 +83,7 @@ struct 脑图V: View {
     for (序, 节点) in 树.enumerated() {
       展开(节点, 层: 0, 色: 色板[序 % 色板.count], 出: &结果)
     }
+    填竖线层(&结果)
     return 结果
   }
 
@@ -89,6 +92,41 @@ struct 脑图V: View {
     guard !折叠中.contains(节点.id) else { return }
     for 子 in 节点.子 {
       展开(子, 层: 层 + 1, 色: 色, 出: &出)
+    }
+  }
+
+  /// 算每一行要画的祖先主干。缩进栈找爹；主干画到爹的最后一个儿子为止。
+  private func 填竖线层(_ 行们: inout [行项]) {
+    let 层们 = 行们.map(\.层)
+    var 子们: [Int: [Int]] = [:]
+    var 父们 = Array<Int?>(repeating: nil, count: 行们.count)
+    var 栈: [Int] = []
+    for (序, 层) in 层们.enumerated() {
+      while let 上 = 栈.last, 层们[上] >= 层 {
+        栈.removeLast()
+      }
+      if let 父 = 栈.last {
+        子们[父, default: []].append(序)
+        父们[序] = 父
+      }
+      栈.append(序)
+    }
+
+    var 末子: [Int: Int] = [:]
+    for (父, 儿们) in 子们 {
+      if let 最后 = 儿们.last { 末子[父] = 最后 }
+    }
+
+    for 序 in 行们.indices {
+      var 层集: [Int] = []
+      var 父 = 父们[序]
+      while let 现父 = 父 {
+        if let 最后 = 末子[现父], 序 <= 最后 {
+          层集.append(层们[现父])
+        }
+        父 = 父们[现父]
+      }
+      行们[序].竖线层 = 层集
     }
   }
 
@@ -108,6 +146,12 @@ struct 脑图V: View {
             列表行(行)
           }
         }
+        // 左右沿用系统默认 16；上下清 0, 让行内容自己撑满默认行高,
+        // 竖线才能从行顶连到行底的分隔线。
+        .listRowInsets(
+          EdgeInsets(
+            top: 0, leading: Theme.间距.s16, bottom: 0, trailing: Theme.间距.s16)
+        )
         .listRowSeparatorTint(Theme.分隔线)
       }
     }
@@ -116,11 +160,16 @@ struct 脑图V: View {
 
   // MARK: - 方案 1: 左轴树
 
-  /// 左轴样式先只保留缩进；线、圆点都在 C 步用 List 的分隔线重做。
+  /// 左轴样式：缩进 + 竖向主干；横向底线直接用 List 自带的分隔线。
   private func 轴行(_ 行: 行项) -> some View {
     内容(行)
       .padding(.leading, Theme.间距.s24 + CGFloat(行.层) * Theme.间距.s24)  // 每层右移 24
-      .frame(maxWidth: .infinity, alignment: .leading)
+      // 行内容撑满系统默认行高, 竖线才能从行顶连到行底的分隔线
+      .frame(maxWidth: .infinity, minHeight: 默认行高, alignment: .leading)
+      // 分隔线的左起点对齐到本行的轴/主干；右边保持整行
+      .alignmentGuide(.listRowSeparatorLeading) { _ in 行.分隔线起点 }
+      // 竖向主干：每行只画经过自己的祖先主干，画到行底；横向交给分隔线
+      .overlay { 竖线(行) }
       // 折叠热区: 行首 22pt 宽的隐形竖条, 一级正好盖住缩进符号的位置
       .overlay(alignment: .leading) {
         if 行.节点.有子 {
@@ -131,6 +180,24 @@ struct 脑图V: View {
             .onTapGesture { 切换折叠(行.节点) }
         }
       }
+  }
+
+  /// 这一行要画的竖向主干（祖先层）。线只到行底，和 List 的分隔线相接。
+  private func 竖线(_ 行: 行项) -> some View {
+    Canvas { 画布, 尺寸 in
+      let 线宽 = Theme.脑图.线宽像素 / 显示倍率
+      for 层 in 行.竖线层 {
+        let x = Theme.间距.s24 + CGFloat(层) * Theme.间距.s24 + Theme.脑图.主干偏移
+        var 线 = Path()
+        线.move(to: CGPoint(x: x, y: 0))
+        线.addLine(to: CGPoint(x: x, y: 尺寸.height))
+        画布.stroke(
+          线,
+          with: .color(行.色.opacity(Theme.脑图.线色深)),
+          lineWidth: 线宽)
+      }
+    }
+    .allowsHitTesting(false)
   }
 
   // MARK: - 方案 2: 列表 + 圆点阶梯
@@ -457,8 +524,16 @@ private struct 行项: Identifiable {
   let 节点: 脑图节点
   let 层: Int
   let 色: Color
+  /// 这一行要画的祖先主干层级（0 起，不含本行）
+  var 竖线层: [Int] = []
 
   var id: String { 节点.id }
+
+  /// 本行分隔线的左起点：一级从轴开始，其余从父主干开始
+  var 分隔线起点: CGFloat {
+    let 正文左 = Theme.间距.s24 + CGFloat(层) * Theme.间距.s24
+    return 层 == 0 ? Theme.脑图.轴x : 正文左 - Theme.脑图.主干偏移
+  }
 }
 
 // MARK: - 配色

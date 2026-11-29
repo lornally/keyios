@@ -146,9 +146,8 @@ struct 列表v: View {
             NavigationLink(value: d) {
               单行V(日记: d)
             }
-            // 行内边距/行高/分隔线起点/行尾箭头全用系统默认（对齐备忘录）。
-            // 以前是自己接手势、自己 .listRowInsets + 单行里的 13/14。
-            .listRowBackground(Theme.rowBackground)
+            // 行底色、行内边距、行高、分隔线、行尾箭头全用系统默认（对齐备忘录）。
+            // 以前是自己接手势、自己 .listRowInsets + 单行里的 13/14 + 自定义行底色。
             .listRowSeparatorTint(Theme.分隔线)
           }
         } header: {
@@ -161,7 +160,6 @@ struct 列表v: View {
     }
     .listStyle(.insetGrouped)
     .listSectionSpacing(.compact)  // 系统给紧凑档, 不自己编数值
-    .scrollContentBackground(.hidden)
   }
 }
 

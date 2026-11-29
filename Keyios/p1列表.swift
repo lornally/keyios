@@ -133,7 +133,6 @@ struct 列表v: View {
       // 例外：系统搜索项 🔍 是单色，不吃 tint。
       .tint(Theme.底部胶囊)
     }
-    .preferredColorScheme(.dark)  // 强制深色（我们的设计本来就是黑底）
   }
 
   // MARK: - 列表本体
@@ -148,6 +147,10 @@ struct 列表v: View {
             单行V(日记: d)
               .contentShape(Rectangle())  // 整行都可点（默认只有文字可点）
               .onTapGesture { path.append(d) }
+              // 自己接手势的代价是 VoiceOver 不知道这行能点, 补上按钮语义。
+              .accessibilityElement(children: .combine)
+              .accessibilityAddTraits(.isButton)
+              .accessibilityHint("打开日记")
               // 行内边距/行高/分隔线起点全用系统默认（对齐备忘录）。
               // 以前这里是自己 .listRowInsets(EdgeInsets()) + 单行里的 13/14。
               .listRowBackground(Theme.rowBackground)
@@ -216,4 +219,5 @@ private struct MinimizedSearchField: ViewModifier {
 // ────────────────────────────────────────────────────────────────────────────
 #Preview {
   列表v(日记表: 日记表)
+    .preferredColorScheme(.dark)  // app 根部设了深色, 预览单独跑要自己加
 }

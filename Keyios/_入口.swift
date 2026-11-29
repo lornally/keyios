@@ -12,6 +12,8 @@ struct KeyiosApp: App {  // App 是个协议(protocol), 这里表示 KeyiosApp �
       // 这个花括号是尾随闭包, 也就是 WindowGroup 初始化器的 content 参数
 
       根V()  // 先从 iCloud 目录读出日记表, 再交给列表页
+      // 深色在 project.yml 的 INFOPLIST_KEY_UIUserInterfaceStyle 里声明,
+      // 启动画面开始就是深色, 页面里不用再各写一遍 .preferredColorScheme(.dark)。
       // 闭包和 body 都只有一条表达式, Swift 允许省略 return, 直接把它当返回值
     }
   }

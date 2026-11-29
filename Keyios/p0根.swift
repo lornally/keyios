@@ -31,12 +31,14 @@ struct 根V: View {
       if !表.isEmpty {
         列表v(日记表: 表)
       } else if let 出错 {
-        出错页(出错)
+        ContentUnavailableView(
+          "读不到日记",
+          systemImage: "exclamationmark.triangle",
+          description: Text(出错))
       } else {
         加载页
       }
     }
-    .preferredColorScheme(.dark)
     .task { await 装载() }
     .onChange(of: 场景) { _, 新场景 in
       if 新场景 == .active { Task { await 装载() } }
@@ -50,7 +52,7 @@ struct 根V: View {
   private var 加载页: some View {
     VStack(spacing: Theme.间距.s16) {
       Text("Keyios")
-        .font(.system(size: 32, weight: .semibold))
+        .font(.largeTitle.weight(.semibold))
         .foregroundStyle(Theme.accent)
 
       ProgressView()
@@ -62,21 +64,6 @@ struct 根V: View {
         .foregroundStyle(Theme.secondaryText)
     }
     .padding(.horizontal, Theme.间距.s40)
-  }
-
-  // MARK: - 出错页
-
-  private func 出错页(_ 说明: String) -> some View {
-    VStack(spacing: Theme.间距.s12) {
-      Text("读不到日记")
-        .font(.headline)
-        .foregroundStyle(Theme.primaryText)
-      Text(说明)
-        .font(.footnote)
-        .foregroundStyle(Theme.secondaryText)
-        .multilineTextAlignment(.center)
-    }
-    .padding()
   }
 
   // MARK: - 读盘

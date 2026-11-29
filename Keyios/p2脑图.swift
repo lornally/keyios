@@ -85,7 +85,6 @@ struct 脑图V: View {
     //.toolbar(.hidden, for: .bottomBar)
     .tint(Theme.accent)
     .task { await 装载() }
-    .preferredColorScheme(.dark)
   }
 
   // MARK: - 展平: 折叠状态 + 层级 + 丛色

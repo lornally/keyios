@@ -23,6 +23,7 @@ targets:
         # Info.plist 由 Xcode 按下面的键现生成, 不用手写文件
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark      # 整个 app 只做深色: 平台级声明, 启动画面也是深色, 不会闪白
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         TARGETED_DEVICE_FAMILY: "1"          # 1 = 只 iPhone

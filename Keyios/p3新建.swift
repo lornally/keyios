@@ -38,7 +38,6 @@ struct 新建V: View {
           .padding(.top, Theme.间距.s8)
       }
     }
-    .preferredColorScheme(.dark)
   }
 }
 
@@ -49,4 +48,5 @@ struct 新建V: View {
 // ────────────────────────────────────────────────────────────────────────────
 #Preview {
   新建V()
+    .preferredColorScheme(.dark)  // app 根部设了深色, 预览单独跑要自己加
 }

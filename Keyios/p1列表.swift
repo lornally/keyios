@@ -26,7 +26,6 @@ struct 列表v: View {
   @State private var searchText = ""  // 搜索框里打的字
   @State private var isSearching = false  // 搜索开着吗？(点底部放大镜时置 true)
   @State private var showingNewNote = false  // 新建页弹出来了吗？
-  @State private var path: [日记] = []  // 导航栈：点进详情页时往里塞一条
 
   /// 分组用的日期: 文件名里的日期优先, 解不出来就用文件的修改时间。
   /// 文件名优先是因为"改过一次"不该让一篇 10 月的日记跳到今天。
@@ -83,8 +82,8 @@ struct 列表v: View {
   }
 
   var body: some View {
-    // NavigationStack 管"页面推进/返回"。path 是当前的页面栈。
-    NavigationStack(path: $path) {
+    // NavigationStack 管"页面推进/返回"。
+    NavigationStack {
       ZStack {
         Theme.background.ignoresSafeArea()
         listContent
@@ -106,7 +105,7 @@ struct 列表v: View {
       // 不加这行的话它会常驻占着屏幕底部一整条（之前的截图就是这样）。
       .modifier(MinimizedSearchField())
 
-      // 点列表某行 -> path 里加一条 -> 自动推进详情页
+      // 列表行是 NavigationLink(value:)，点进这里定义的详情页
       .navigationDestination(for: 日记.self) { d in
         脑图V(日记: d)
       }
@@ -144,17 +143,13 @@ struct 列表v: View {
       ForEach(分块) { 块 in
         Section {
           ForEach(块.日记们) { d in
-            单行V(日记: d)
-              .contentShape(Rectangle())  // 整行都可点（默认只有文字可点）
-              .onTapGesture { path.append(d) }
-              // 自己接手势的代价是 VoiceOver 不知道这行能点, 补上按钮语义。
-              .accessibilityElement(children: .combine)
-              .accessibilityAddTraits(.isButton)
-              .accessibilityHint("打开日记")
-              // 行内边距/行高/分隔线起点全用系统默认（对齐备忘录）。
-              // 以前这里是自己 .listRowInsets(EdgeInsets()) + 单行里的 13/14。
-              .listRowBackground(Theme.rowBackground)
-              .listRowSeparatorTint(Theme.分隔线)
+            NavigationLink(value: d) {
+              单行V(日记: d)
+            }
+            // 行内边距/行高/分隔线起点/行尾箭头全用系统默认（对齐备忘录）。
+            // 以前是自己接手势、自己 .listRowInsets + 单行里的 13/14。
+            .listRowBackground(Theme.rowBackground)
+            .listRowSeparatorTint(Theme.分隔线)
           }
         } header: {
           Text(块.标题)

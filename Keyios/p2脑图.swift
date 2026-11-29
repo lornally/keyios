@@ -1,9 +1,10 @@
 // ============================================================================
 // 【日记详情页】—— 两种树样式 + 文字同丛色
 // ============================================================================
-// 视觉基准: 设计/demo/详情页-树样式对比-v2.html
-//   脑图(左轴): 一级从左轴起排, 儿子右下缩进, 底线拉到文字结尾, 折角圆角
+// 骨架: 系统 List —— 行高/行距/分隔线/键盘行为全默认。
+//   脑图(左轴): 一级从左轴起排, 儿子右下缩进; 横线用 List 自带的分隔线
 //   列表: 圆点数量 = 层级, 一级一个大点, 同丛一色
+// 交互: 双击已取消, 进编辑态走右上角[编辑] (见 设计/展示态脑图操作.dog)
 // 数据: 按文件名从 iCloud 目录现读同名 .dog, 由 f3解析dog 解析成树。
 // ============================================================================
 
@@ -48,18 +49,7 @@ struct 脑图V: View {
           description: Text(说明))
 
       case .完成:
-        ScrollView {
-          Group {
-            if 样式 == .左轴 {
-              轴树
-            } else {
-              列表树
-            }
-          }
-          .padding(.horizontal, Theme.间距.s16)
-          .padding(.top, Theme.间距.s8)
-          .padding(.bottom, Theme.间距.s40)
-        }
+        列表骨架
       }
     }
     // 编辑时收起控制条, 把屏幕让给键盘和正文
@@ -102,57 +92,38 @@ struct 脑图V: View {
     }
   }
 
+  // MARK: - 列表骨架
+
+  /// 骨架就是系统 List：行高、行距、分隔线、滚动、键盘避让全交给它。
+  /// 脑图/列表只是同一份 行们 的两种行样式。
+  /// 这一版（A 步）先不画线：横向用 List 自带的分隔线；
+  /// 左侧起点和竖向连线留到 C 步再加。
+  private var 列表骨架: some View {
+    List {
+      ForEach(行们) { 行 in
+        Group {
+          if 样式 == .左轴 {
+            轴行(行)
+          } else {
+            列表行(行)
+          }
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparatorTint(Theme.分隔线)
+      }
+    }
+    .listStyle(.plain)
+    .scrollContentBackground(.hidden)
+  }
+
   // MARK: - 方案 1: 左轴树
 
-  private var 轴树: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      ForEach(行们) { 行 in
-        轴行(行, 首行: 行.id == 行们.first?.id)
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .coordinateSpace(name: "树")
-    .overlayPreferenceValue(脑图锚点键.self) { 锚点 in
-      连线层(行们: 行们, 锚点: 锚点)
-        .allowsHitTesting(false)  // 线只是画的, 别挡点击
-    }
-  }
-
-  /// 各层上下留白。数值全部来自 Theme.间距（4pt 尺）：
-  /// 一级宽松, 二级收一档, 三级及以下贴成一块 ——
-  /// 行与行之间就是字体默认行高, 不再额外加 lineSpacing。
-  private func 行留白(_ 层: Int) -> (顶: CGFloat, 底: CGFloat) {
-    switch 层 {
-    case 0: return (Theme.间距.s4, Theme.间距.s8)
-    case 1: return (0, Theme.间距.s4)
-    default: return (0, 0)
-    }
-  }
-
-  private func 轴行(_ 行: 行项, 首行: Bool) -> some View {
-    let 留白 = 行留白(行.层)
-    return 内容(行)
-      // 量的是"正文盒"的左/右边缘和底(底线画在底下方 4pt)。
-      // 必须在撑满整行之前量, 右边缘才是文字真正的结尾。
-      .background {
-        GeometryReader { geo in
-          let 框 = geo.frame(in: .named("树"))
-          Color.clear.preference(
-            key: 脑图锚点键.self,
-            value: [
-              行.id: 脑图锚点(
-                左: 框.minX, 右: 框.maxX, 底: 框.maxY + Theme.脑图.底线间距)
-            ])
-        }
-      }
-      .frame(minHeight: 行.层 == 0 ? 26 : 0)
+  /// 左轴样式先只保留缩进；线、圆点都在 C 步用 List 的分隔线重做。
+  private func 轴行(_ 行: 行项) -> some View {
+    内容(行)
       .padding(.leading, Theme.间距.s24 + CGFloat(行.层) * Theme.间距.s24)  // 每层右移 24
-      .padding(.trailing, Theme.间距.s8)
-      .padding(.top, 留白.顶)
-      .padding(.bottom, 留白.底)
-      .padding(.top, 行.层 == 0 && !首行 ? Theme.间距.s16 : 0)  // 两丛之间留空
       .frame(maxWidth: .infinity, alignment: .leading)
-      // 折叠热区: 行首 22pt 宽的隐形竖条, 一级正好盖住圆点
+      // 折叠热区: 行首 22pt 宽的隐形竖条, 一级正好盖住缩进符号的位置
       .overlay(alignment: .leading) {
         if 行.节点.有子 {
           Color.clear
@@ -166,27 +137,11 @@ struct 脑图V: View {
 
   // MARK: - 方案 2: 列表 + 圆点阶梯
 
-  private var 列表树: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      ForEach(行们) { 行 in
-        列表行(行, 首行: 行.id == 行们.first?.id)
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private func 列表行(_ 行: 行项, 首行: Bool) -> some View {
-    let 留白 = 行留白(行.层)
-    return HStack(alignment: .top, spacing: Theme.间距.s8) {
+  private func 列表行(_ 行: 行项) -> some View {
+    HStack(alignment: .top, spacing: Theme.间距.s8) {
       标记区(行)
       内容(行)
-        .frame(minHeight: 行.层 == 0 ? 26 : 0)
     }
-    .padding(.leading, Theme.间距.s4)
-    .padding(.trailing, Theme.间距.s8)
-    .padding(.top, 留白.顶)
-    .padding(.bottom, 留白.底)
-    .padding(.top, 行.层 == 0 && !首行 ? Theme.间距.s16 : 0)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
@@ -506,105 +461,6 @@ private struct 行项: Identifiable {
   let 色: Color
 
   var id: String { 节点.id }
-}
-
-// MARK: - 左轴的线: 量好每行位置, 在 Canvas 里画
-
-private struct 脑图锚点: Equatable {
-  var 左: CGFloat  // 正文盒左边缘
-  var 右: CGFloat  // 正文盒右边缘 (底线画到文字结尾)
-  var 底: CGFloat  // 底线 y
-}
-
-private struct 脑图锚点键: PreferenceKey {
-  static var defaultValue: [String: 脑图锚点] { [:] }
-  static func reduce(value: inout [String: 脑图锚点], nextValue: () -> [String: 脑图锚点]) {
-    value.merge(nextValue()) { _, 新 in 新 }
-  }
-}
-
-private struct 连线层: View {
-  let 行们: [行项]
-  let 锚点: [String: 脑图锚点]
-
-  @Environment(\.displayScale) private var 显示倍率
-
-  private let 左轴 = Theme.脑图.轴x  // 一级横线的起点 x
-  private let 圆角 = Theme.脑图.折角
-
-  var body: some View {
-    // 线宽按物理像素算, 除以屏幕倍率后才是 pt。
-    // 线是辅助, 不能比字更显眼。
-    let 线宽 = Theme.脑图.线宽像素 / 显示倍率
-
-    return Canvas { 画布, _ in
-      let 一级们 = 行们.filter { $0.层 == 0 }
-
-      // 一级行的底线: 从轴拉到文字结尾, 圆点在交点收口
-      for 行 in 一级们 {
-        guard let 点 = 锚点[行.id] else { continue }
-        var 线 = Path()
-        线.move(to: CGPoint(x: 左轴, y: 点.底))
-        线.addLine(to: CGPoint(x: 点.右, y: 点.底))
-        画布.stroke(
-          线, with: .color(行.色.opacity(Theme.脑图.线色深)), lineWidth: 线宽)
-      }
-
-      // 父子: 主干 + 每个儿子一个圆角拐弯, 横线当该行的底线
-      let 子索引 = 儿子索引()
-      for (父序, 子们) in 子索引 {
-        guard let 最后 = 子们.last,
-          let 父点 = 锚点[行们[父序].id],
-          let 末点 = 锚点[行们[最后].id]
-        else { continue }
-
-        let 干 = 父点.左 + Theme.脑图.主干偏移
-        var 主干 = Path()
-        主干.move(to: CGPoint(x: 干, y: 父点.底))
-        // 止于最后一个儿子圆角的起点, 不在角里多出一截
-        主干.addLine(to: CGPoint(x: 干, y: 末点.底 - 圆角))
-        画布.stroke(
-          主干, with: .color(行们[父序].色.opacity(Theme.脑图.线色深)),
-          lineWidth: 线宽)
-
-        for 子序 in 子们 {
-          guard let 子点 = 锚点[行们[子序].id] else { continue }
-          var 拐 = Path()
-          拐.move(to: CGPoint(x: 干, y: 子点.底 - 圆角))
-          拐.addQuadCurve(
-            to: CGPoint(x: 干 + 圆角, y: 子点.底),
-            control: CGPoint(x: 干, y: 子点.底))
-          拐.addLine(to: CGPoint(x: 子点.右, y: 子点.底))
-          画布.stroke(
-            拐, with: .color(行们[子序].色.opacity(Theme.脑图.线色深)),
-            lineWidth: 线宽)
-        }
-      }
-
-      // 一级圆点最后画, 压在线的交点上
-      for 行 in 一级们 {
-        guard let 点 = 锚点[行.id] else { continue }
-        let 圈 = CGRect(x: 左轴 - 5, y: 点.底 - 5, width: 10, height: 10)
-        画布.fill(Path(ellipseIn: 圈), with: .color(行.色))
-      }
-    }
-  }
-
-  /// 先序遍历里, 每个节点的可见儿子下标。缩进栈: 弹到比自己浅的, 就是爹。
-  private func 儿子索引() -> [Int: [Int]] {
-    var 结果: [Int: [Int]] = [:]
-    var 栈: [Int] = []
-    for (序, 行) in 行们.enumerated() {
-      while let 上 = 栈.last, 行们[上].层 >= 行.层 {
-        栈.removeLast()
-      }
-      if let 父 = 栈.last {
-        结果[父, default: []].append(序)
-      }
-      栈.append(序)
-    }
-    return 结果
-  }
 }
 
 // MARK: - 配色

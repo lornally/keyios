@@ -211,7 +211,6 @@ struct 脑图V: View {
       编辑内容(行)
     } else {
       显示内容(行)
-        .onTapGesture(count: 2) { 开始编辑(行.id) }
     }
   }
 

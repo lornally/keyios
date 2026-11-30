@@ -1,0 +1,107 @@
+// ============================================================================
+// 【模拟器手势验证】—— XCUITest 往模拟器里注入真实触摸事件
+// ============================================================================
+// 为什么需要这个 target:
+//   simctl 只能装 app / 截图 / 启动, 不能注入触摸。想验证拖动、滑动、长按,
+//   必须用 XCUITest —— 它在模拟器内部合成触摸, 走的是系统手势识别器,
+//   和手指操作同一条路径, 不是绕过 UI 直接改数据。
+//
+// 跑法:
+//   xcodebuild test -project Keyios.xcodeproj -scheme Keyios \
+//     -destination 'platform=iOS Simulator,id=<UDID>' \
+//     -only-testing:KeyiosUITests/交互测试
+//
+// 用例:
+//   test拖动和滑动 —— 进详情页, 上滑/下滑, 再把"首页列表信息精简"
+//   长按拖进"10:12 待办"(合法目标; 拖进自己的子树会被正确拒绝)。
+//   在目标上方停留 3 秒, 方便宿主机 simctl 截图看落点反馈;
+//   结束后对比两行的位置, 打印拖放有没有生效。
+// ============================================================================
+
+import XCTest
+
+@MainActor
+final class 交互测试: XCTestCase {
+
+  private var app: XCUIApplication!
+
+  override func setUp() async throws {
+    continueAfterFailure = false
+    app = XCUIApplication()
+    app.launch()
+  }
+
+  /// 进详情页: 等列表出来 -> 点第一行 -> 等右上角[编辑]出现。
+  /// 注意不能点 cells.firstMatch: 那是分组标题("本周")的 cell, 点不动。
+  /// 日记行的 cell 里包着一个按钮, 所以用 cells.buttons 定位。
+  private func 进详情页() -> XCUIElementQuery {
+    let 第一行 = app.cells.buttons.firstMatch
+    XCTAssertTrue(第一行.waitForExistence(timeout: 30), "列表 30 秒没出来")
+    print("=== 列表页层级 ===\n\(app.debugDescription)")
+    第一行.tap()
+    sleep(3)
+    print("=== 点击后层级 ===\n\(app.debugDescription)")
+    let 截图 = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    截图.name = "点击第一行后"
+    截图.lifetime = .keepAlways
+    add(截图)
+    XCTAssertTrue(
+      app.buttons["编辑"].waitForExistence(timeout: 15), "详情页没出来")
+    sleep(1)
+    return app.cells
+  }
+
+  /// 上下滑动 + 长按拖动, 全程打印可访问性层级, 便于失败时定位。
+  func test拖动和滑动() {
+    let 行 = 进详情页()
+
+    print("=== 详情页行数: \(行.count) ===")
+    print("=== 拖前层级 ===\n\(app.debugDescription)")
+
+    // 1. 上下滑动: 系统手势, 先确认触摸注入这条链路是通的
+    app.swipeUp()
+    sleep(1)
+    app.swipeDown()
+    sleep(1)
+
+    // 2. 长按拖动: 合法的一对 —— 把"首页列表信息精简"拖进"10:12 待办"当儿子。
+    //    不能拖到自己的子树里 (app 会拒绝, 那是正确行为, 不是 bug)。
+    //    press 1.2 秒触发 .onDrag 长按起拖; 最后停留 3 秒,
+    //    宿主机在这 3 秒里截图就能看到落点反馈。
+    let 起点 = app.staticTexts["首页列表信息精简"].firstMatch
+    // 目标用 cell 而不是文字: 第一行由"10:12"和"待办"两个 StaticText 拼成,
+    // cell 的中心才是整行中心 (落在中间 = 当儿子)。
+    let 终点 = 行.element(boundBy: 0)
+    // "10:15" 后面是两个空格, 用 BEGINSWITH 避开空格差异
+    let 参照 = app.staticTexts.matching(
+      NSPredicate(format: "label BEGINSWITH %@", "10:15")
+    ).firstMatch
+    XCTAssertTrue(起点.waitForExistence(timeout: 5), "找不到起点行")
+    XCTAssertTrue(终点.waitForExistence(timeout: 5), "找不到目标行")
+    XCTAssertTrue(参照.waitForExistence(timeout: 5), "找不到参照行")
+
+    let 拖前 = (起: 起点.frame.minY, 到: 参照.frame.minY)
+    print("拖前: 起点 y=\(拖前.起), 参照 y=\(拖前.到)")
+
+    起点.press(
+      forDuration: 1.2,
+      thenDragTo: 终点,
+      withVelocity: .slow,
+      thenHoldForDuration: 3)
+    sleep(2)
+
+    let 拖后 = (起: 起点.frame.minY, 到: 参照.frame.minY)
+    print("拖后: 起点 y=\(拖后.起), 参照 y=\(拖后.到)")
+    print(
+      拖后.起 < 拖后.到
+        ? "✅ 节点已移进目标行 (起点跑到参照上方)"
+        : "❌ 树没有变化 —— 拖放没有生效")
+
+    print("=== 拖后层级 ===\n\(app.debugDescription)")
+
+    let 截图 = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    截图.name = "拖后"
+    截图.lifetime = .keepAlways
+    add(截图)
+  }
+}

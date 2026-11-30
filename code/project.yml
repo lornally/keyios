@@ -40,3 +40,31 @@ targets:
         # 只有模拟器免签名 (省掉开发者账号依赖); 真机保持签名, 交给 Automatic 去要 profile
         CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]: NO
         CODE_SIGNING_REQUIRED[sdk=iphonesimulator*]: NO
+
+  # 模拟器手势验证: 拖动/滑动/长按都由 XCUITest 真实注入触摸事件。
+  # simctl 只能截图/装 app, 不能注入手势; 这里补上它的短板。
+  KeyiosUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Keyios
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cn.isuyu.keyios.uitests
+        TEST_TARGET_NAME: Keyios
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]: NO
+        CODE_SIGNING_REQUIRED[sdk=iphonesimulator*]: NO
+
+schemes:
+  Keyios:
+    build:
+      targets:
+        Keyios: all
+    test:
+      config: Debug
+      targets:
+        - KeyiosUITests

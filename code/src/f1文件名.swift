@@ -63,6 +63,25 @@ enum 日记名f {
     return full(date)  // 跨年, 保留年份
   }
 
+  /// 列表一行位置不够时的进一步压缩: 只留"日"的数字。
+  ///
+  ///     27周五   -> 27
+  ///     本月23日 -> 23
+  ///     09-21    -> 21
+  ///
+  /// 今天/昨天/前天已经是两个字, 再压反而看不懂, 原样返回;
+  /// 没有日期的名字(比如 "摩托车")也原样返回。
+  static func 极短(
+    _ fileName: String, today: Date = Date(),
+    calendar: Calendar = .current
+  ) -> String {
+    let 名 = 缩写(fileName, today: today, calendar: calendar)
+    guard 名.count > 2, let date = 日期(fileName, calendar: calendar) else {
+      return 名
+    }
+    return "\(calendar.component(.day, from: date))"
+  }
+
   // MARK: - 辅助
 
   /// 从文件名里解出日期: "26-10-16_日记" -> 2026-10-16; 解不出返回 nil (比如 "摩托车")。

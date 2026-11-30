@@ -93,7 +93,11 @@ private struct BarButton<Label: View>: ToolbarContent {
   @ViewBuilder var label: () -> Label
 
   var body: some ToolbarContent {
-    ToolbarItem(placement: .bottomBar, content: label)
+    // 白色只染底栏按钮, 别给整页 tint (会漏到详情页的系统控件)
+    ToolbarItem(placement: .bottomBar) {
+      label()
+        .tint(Theme.底部胶囊)
+    }
     if #available(iOS 26.0, *) {
       ToolbarSpacer(.fixed, placement: .bottomBar)
     }

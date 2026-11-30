@@ -71,11 +71,12 @@ struct 脑图V: View {
         Button(编辑中 ? "完成" : "编辑") {
           if 编辑中 { 完成编辑() } else { 开始编辑() }
         }
+        // 主色只给这个按钮, 别让页面的 tint 漏到系统控件 (滑动删除等)
+        .tint(Theme.accent)
       }
     }
     // 列表页的系统底栏别跟到详情页来 (否则会多出一组 ···)
     //.toolbar(.hidden, for: .bottomBar)
-    .tint(Theme.accent)
     .task { await 装载() }
   }
 
@@ -204,6 +205,8 @@ struct 脑图V: View {
             } label: {
               Label("删除", systemImage: "trash")
             }
+            // 不被列表页继承来的 tint 影响, 固定用系统红
+            .tint(Color(uiColor: .systemRed))
           }
         }
       }

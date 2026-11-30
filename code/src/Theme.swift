@@ -19,7 +19,7 @@ enum Theme {
   ///     Color(hex: "#30D158")                            // 或者自己加个扩展
   static let accent = Color(hex: "#FFEAA7")
 
-  /// 底部那排按钮（文字和图标）的颜色（p1列表.swift 里的 .tint 生效）。
+  /// 底部那排按钮（文字和图标）的颜色（p1_底部按钮.swift 的 BarButton 里 .tint 生效）。
   /// 例外：系统搜索项 🔍 是单色，不吃 tint；＋ 在 p1_底部按钮.swift 里
   /// 显式写了白色，覆盖掉了 tint。
   static let 底部胶囊 = Color.white

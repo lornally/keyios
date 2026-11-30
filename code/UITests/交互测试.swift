@@ -72,16 +72,16 @@ final class 交互测试: XCTestCase {
     // 目标用 cell 而不是文字: 第一行由"10:12"和"待办"两个 StaticText 拼成,
     // cell 的中心才是整行中心 (落在中间 = 当儿子)。
     let 终点 = 行.element(boundBy: 0)
-    // "10:15" 后面是两个空格, 用 BEGINSWITH 避开空格差异
-    let 参照 = app.staticTexts.matching(
-      NSPredicate(format: "label BEGINSWITH %@", "10:15")
+    // 目标第一行是 "10:12  要做的事情"; 两个空格, 用 BEGINSWITH 避开空格差异
+    let 目标文字 = app.staticTexts.matching(
+      NSPredicate(format: "label BEGINSWITH %@", "10:12")
     ).firstMatch
     XCTAssertTrue(起点.waitForExistence(timeout: 5), "找不到起点行")
     XCTAssertTrue(终点.waitForExistence(timeout: 5), "找不到目标行")
-    XCTAssertTrue(参照.waitForExistence(timeout: 5), "找不到参照行")
+    XCTAssertTrue(目标文字.waitForExistence(timeout: 5), "找不到目标行文字")
 
-    let 拖前 = (起: 起点.frame.minY, 到: 参照.frame.minY)
-    print("拖前: 起点 y=\(拖前.起), 参照 y=\(拖前.到)")
+    let 拖前 = (起: 起点.frame.minY, 到: 目标文字.frame.minY)
+    print("拖前: 起点 y=\(拖前.起), 目标 y=\(拖前.到)")
 
     起点.press(
       forDuration: 1.2,
@@ -90,11 +90,11 @@ final class 交互测试: XCTestCase {
       thenHoldForDuration: 3)
     sleep(2)
 
-    let 拖后 = (起: 起点.frame.minY, 到: 参照.frame.minY)
-    print("拖后: 起点 y=\(拖后.起), 参照 y=\(拖后.到)")
+    let 拖后 = (起: 起点.frame.minY, 到: 目标文字.frame.minY)
+    print("拖后: 起点 y=\(拖后.起), 目标 y=\(拖后.到)")
     print(
-      拖后.起 < 拖后.到
-        ? "✅ 节点已移进目标行 (起点跑到参照上方)"
+      abs(拖后.起 - 拖后.到) < 120
+        ? "✅ 节点已移进目标行 (起点贴到目标行下方)"
         : "❌ 树没有变化 —— 拖放没有生效")
 
     print("=== 拖后层级 ===\n\(app.debugDescription)")

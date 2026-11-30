@@ -8,6 +8,7 @@
 // 数据: 按文件名从 iCloud 目录现读同名 .dog, 由 f3解析dog 解析成树。
 // ============================================================================
 
+import Observation
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -31,9 +32,11 @@ struct 脑图V: View {
   @Environment(\.defaultMinListRowHeight) private var 默认行高
 
   // ── 拖动 ──
-  @State private var 拖动id: String?
-  @State private var 拖放提示: 拖放位置?
-  @State private var 行高们: [String: CGFloat] = [:]
+  /// 拖动状态用引用类型: onDrag 写、DropDelegate 读, 不依赖两次刷新之间的同步。
+  @State private var 拖动态 = 拖动状态()
+
+  /// 只认本 app 自己拖出来的节点
+  private var 节点类型: UTType { UTType(exportedAs: "cn.isuyu.keyios.node") }
 
   private enum 载入状态: Equatable {
     case 加载中
@@ -58,6 +61,34 @@ struct 脑图V: View {
 
       case .完成:
         列表骨架
+      }
+
+      // 系统拖起后, 在 List 外面铺一层 drop 目标。
+      // List 行会吞 drop; 顶层 overlay 不在 List 层级里, 有机会收到。
+      if 拖动态.拖动中 {
+        GeometryReader { geo in
+          Color.clear
+            .contentShape(Rectangle())
+            .onDrop(
+              of: [节点类型],
+              delegate: 列表拖放(
+                位置: { 本地 in
+                  let 原点 = geo.frame(in: .global).origin
+                  return 拖放位置(
+                    在: CGPoint(x: 本地.x + 原点.x, y: 本地.y + 原点.y))
+                },
+                提示: { self.拖动态.提示 = $0 },
+                清提示: {
+                  self.拖动态.提示 = nil
+                  // 取消拖动/拖出屏幕时兜底收起 overlay
+                  DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    if self.拖动态.提示 == nil { self.拖动态.拖动中 = false }
+                  }
+                },
+                放到: { self.放到(到: $0) }
+              )
+            )
+        }
       }
     }
     // 编辑时收起控制条, 把屏幕让给键盘和正文
@@ -147,13 +178,19 @@ struct 脑图V: View {
   /// 这一版（A 步）先不画线：横向用 List 自带的分隔线；
   /// 左侧起点和竖向连线留到 C 步再加。
   private var 列表骨架: some View {
-    List {
-      ForEach(行们) { 行 in
+    let 所有行 = 行们
+    return List {
+      ForEach(Array(所有行.enumerated()), id: \.element.id) { 序, 行 in
         Group {
-          if 样式 == .左轴 {
-            轴行(行)
+          if 编辑中 {
+            行体(行)
           } else {
-            列表行(行)
+            // 手势交给系统 .onDrag, 快速滑动就是滚动, 只有系统判断为拖动才起拖
+            行体(行).onDrag {
+              self.拖动态.id = 行.id
+              self.拖动态.拖动中 = true
+              return 拖放提供者(行.id)
+            }
           }
         }
         // 左右沿用系统默认 16；上下清 0, 让行内容自己撑满默认行高,
@@ -162,39 +199,29 @@ struct 脑图V: View {
           EdgeInsets(
             top: 0, leading: Theme.间距.s16, bottom: 0, trailing: Theme.间距.s16)
         )
-        // 记行高, 拖放的"上缝/节点/下缝"按行高的比例判断
+        // 记每行在屏幕上的框, drop 落在哪一行/哪条缝自己算
         .background {
           GeometryReader { geo in
-            Color.clear.preference(key: 行高键.self, value: [行.id: geo.size.height])
+            Color.clear.preference(
+              key: 行框键.self,
+              value: [行.id: geo.frame(in: .global)])
           }
         }
-        // 拖：行中间 = 当儿子；行上下 1/4 = 当兄弟
-        .onDrag {
-          self.拖动id = 行.id
-          return NSItemProvider(object: 行.id as NSString)
-        }
-        .onDrop(
-          of: [.plainText],
-          delegate: 行拖放(
-            目标id: 行.id,
-            高度: 行高们[行.id] ?? 默认行高,
-            能放: { self.能放(到: $0) },
-            提示: { self.拖放提示 = $0 },
-            清提示: {
-              if self.拖放提示?.目标id == 行.id { self.拖放提示 = nil }
-            },
-            放到: { self.放到(到: $0) }
-          )
-        )
+        // 缝隙: 把那一行的分隔线点亮加粗; 行中央: 整行加重
         .overlay(alignment: .top) {
-          if 拖放提示 == .前(行.id) { 插入线 }
+          if 拖动态.提示 == .前(行.id) {
+            插入线(起点: 序 > 0 ? 所有行[序 - 1].分隔线起点 : 行.分隔线起点)
+          }
         }
         .overlay(alignment: .bottom) {
-          if 拖放提示 == .后(行.id) { 插入线 }
+          if 拖动态.提示 == .后(行.id) {
+            插入线(起点: 行.分隔线起点)
+          }
         }
         .background {
-          if 拖放提示 == .儿子(行.id) {
-            RoundedRectangle(cornerRadius: 8).fill(Theme.accent.opacity(0.15))
+          if 拖动态.提示 == .儿子(行.id) {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+              .fill(Color(uiColor: .secondarySystemFill))
           }
         }
         // 滑动删除: 系统手势/动画
@@ -212,7 +239,18 @@ struct 脑图V: View {
       }
     }
     .listStyle(.insetGrouped)  // 和列表页同一套系统样式, 不自己铺底色
-    .onPreferenceChange(行高键.self) { 行高们 = $0 }
+    .onPreferenceChange(行框键.self) {
+      拖动态.行框们 = $0
+    }
+  }
+
+  @ViewBuilder
+  private func 行体(_ 行: 行项) -> some View {
+    if 样式 == .左轴 {
+      轴行(行)
+    } else {
+      列表行(行)
+    }
   }
 
   // MARK: - 方案 1: 左轴树
@@ -270,12 +308,34 @@ struct 脑图V: View {
     .allowsHitTesting(false)
   }
 
-  /// 拖到行上/下缝隙时显示的插入线
-  private var 插入线: some View {
+  /// 拖到行上/下缝隙时，把那条分隔线点亮加粗
+  private func 插入线(起点: CGFloat) -> some View {
     Capsule()
       .fill(Theme.accent)
-      .frame(height: 2)
-      .padding(.horizontal, Theme.间距.s8)
+      .frame(height: 3)
+      .padding(.leading, 起点)
+      .shadow(color: Theme.accent.opacity(0.55), radius: 3)
+  }
+
+  /// 全局坐标落在哪一行/哪条缝；非法或没有目标返回 nil
+  private func 拖放位置(在 全局: CGPoint) -> 拖放位置? {
+    guard 拖动态.id != nil else { return nil }
+    let 框们 = 拖动态.行框们
+    guard !框们.isEmpty else { return nil }
+
+    var 命中 = 框们.first { 全局.y >= $0.value.minY && 全局.y <= $0.value.maxY }
+    if 命中 == nil {
+      命中 = 框们.min {
+        abs($0.value.midY - 全局.y) < abs($1.value.midY - 全局.y)
+      }
+    }
+    guard let 命中 else { return nil }
+
+    let 框 = 命中.value
+    let 比例 = (全局.y - 框.minY) / max(框.height, 1)
+    let 位: 拖放位置 =
+      比例 < 0.25 ? .前(命中.key) : (比例 > 0.75 ? .后(命中.key) : .儿子(命中.key))
+    return 能放(到: 位) ? 位 : nil
   }
 
   // MARK: - 方案 2: 列表 + 圆点阶梯
@@ -501,7 +561,8 @@ struct 脑图V: View {
 
   /// 滑动删除。折叠的节点删整枝；展开的只删本行，儿子给上一行（哥哥/父亲）。
   private func 删除节点(id: String) {
-    删(&树, id: id)
+    var 新树 = 树
+    if 删(&新树, id: id) { 树 = 新树 }
     if 焦点 == id { 焦点 = nil }
     if 待聚焦 == id { 待聚焦 = nil }
   }
@@ -539,9 +600,21 @@ struct 脑图V: View {
     for 子 in 节点.子 { 清掉折叠(子) }
   }
 
+  private func 拖放提供者(_ id: String) -> NSItemProvider {
+    let 提供者 = NSItemProvider()
+    let 类型id = 节点类型.identifier
+    提供者.registerDataRepresentation(
+      forTypeIdentifier: 类型id, visibility: .all
+    ) { 完成 in
+      完成(id.data(using: .utf8), nil)
+      return nil
+    }
+    return 提供者
+  }
+
   /// 拖放能不能落：不能拖到自己身上，也不能拖进自己的子树（会成环）。
   private func 能放(到 位置: 拖放位置) -> Bool {
-    guard let 拖动id else { return false }
+    guard let 拖动id = 拖动态.id else { return false }
     let 目标id = 位置.目标id
     guard 目标id != 拖动id else { return false }
     guard let 节点 = 找节点(树, id: 拖动id) else { return false }
@@ -549,24 +622,32 @@ struct 脑图V: View {
   }
 
   private func 放到(到 位置: 拖放位置) {
-    guard let 拖动id else { return }
+    guard let 拖动id = 拖动态.id else { return }
     let 目标id = 位置.目标id
-    guard 找节点(树, id: 目标id) != nil else { return }
+    let 有目标 = 找节点(树, id: 目标id) != nil
+    guard 有目标 else { return }
 
     withAnimation {
-      guard let 节点 = 取出(&树, id: 拖动id) else { return }
+      // 先在局部副本上改, 最后整体赋值: 保证 @State 的 setter 被调用,
+      // 树的变化才会驱动 List 重排。
+      var 新树 = 树
+      guard let 节点 = 取出(&新树, id: 拖动id) else {
+        return
+      }
       switch 位置 {
       case .儿子:
-        _ = 插成儿子(&树, 目标id: 目标id, 节点: 节点)
+        _ = 插成儿子(&新树, 目标id: 目标id, 节点: 节点)
         折叠中.remove(目标id)  // 目标折叠的话, 展开才能看到新儿子
       case .前:
-        _ = 插成兄弟(&树, 目标id: 目标id, 节点: 节点, 后面: false)
+        _ = 插成兄弟(&新树, 目标id: 目标id, 节点: 节点, 后面: false)
       case .后:
-        _ = 插成兄弟(&树, 目标id: 目标id, 节点: 节点, 后面: true)
+        _ = 插成兄弟(&新树, 目标id: 目标id, 节点: 节点, 后面: true)
       }
+      树 = 新树
     }
-    self.拖动id = nil
-    拖放提示 = nil
+    self.拖动态.id = nil
+    拖动态.提示 = nil
+    拖动态.拖动中 = false
   }
 
   private func 找节点(_ 列表: [脑图节点], id: String) -> 脑图节点? {
@@ -596,7 +677,7 @@ struct 脑图V: View {
   private func 插成儿子(_ 列表: inout [脑图节点], 目标id: String, 节点: 脑图节点) -> Bool {
     for i in 列表.indices {
       if 列表[i].id == 目标id {
-        列表[i].子.append(节点)
+        列表[i].子.insert(节点, at: 0)
         return true
       }
       if 插成儿子(&列表[i].子, 目标id: 目标id, 节点: 节点) { return true }
@@ -755,32 +836,31 @@ private enum 拖放位置: Equatable {
   }
 }
 
-private struct 行拖放: DropDelegate {
-  let 目标id: String
-  let 高度: CGFloat
-  let 能放: (拖放位置) -> Bool
+/// 拖动状态是引用类型：手势写、body 读，不依赖两次刷新之间的同步。
+@Observable
+private final class 拖动状态 {
+  var id: String?
+  var 提示: 拖放位置?
+  /// 系统拖起后, 顶层 drop overlay 才出现
+  var 拖动中 = false
+  /// 每行在屏幕上的框, 落点自己算
+  var 行框们: [String: CGRect] = [:]
+}
+
+private struct 列表拖放: DropDelegate {
+  let 位置: (CGPoint) -> 拖放位置?
   let 提示: (拖放位置?) -> Void
   let 清提示: () -> Void
   let 放到: (拖放位置) -> Void
 
-  private func 位置(_ info: DropInfo) -> 拖放位置 {
-    if info.location.y < 高度 * 0.25 { return .前(目标id) }
-    if info.location.y > 高度 * 0.75 { return .后(目标id) }
-    return .儿子(目标id)
-  }
-
   func validateDrop(info: DropInfo) -> Bool {
-    能放(位置(info))
+    位置(info.location) != nil
   }
 
   func dropUpdated(info: DropInfo) -> DropProposal? {
-    let 位 = 位置(info)
-    guard 能放(位) else {
-      清提示()
-      return DropProposal(operation: .cancel)
-    }
+    let 位 = 位置(info.location)
     提示(位)
-    return DropProposal(operation: .move)
+    return 位 == nil ? DropProposal(operation: .cancel) : DropProposal(operation: .move)
   }
 
   func dropExited(info: DropInfo) {
@@ -788,8 +868,7 @@ private struct 行拖放: DropDelegate {
   }
 
   func performDrop(info: DropInfo) -> Bool {
-    let 位 = 位置(info)
-    guard 能放(位) else {
+    guard let 位 = 位置(info.location) else {
       清提示()
       return false
     }
@@ -798,9 +877,9 @@ private struct 行拖放: DropDelegate {
   }
 }
 
-private struct 行高键: PreferenceKey {
-  static var defaultValue: [String: CGFloat] { [:] }
-  static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
+private struct 行框键: PreferenceKey {
+  static var defaultValue: [String: CGRect] { [:] }
+  static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
     value.merge(nextValue()) { _, 新 in 新 }
   }
 }

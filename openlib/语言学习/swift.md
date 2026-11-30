@@ -729,7 +729,7 @@ func 取第一个<T>(_ a: [T]) -> T? { }
 
 ## 21. 抽象类/接口 ↔ 协议：**对**
 
-当值的类型时, 协议名有两种写法（下面每行注释都是实测输出, 见 research/some与any.swift 实验 1、2）:
+当值的类型时, 协议名有两种写法（下面每行注释都是实测输出, 见 code/demo研究/some与any.swift 实验 1、2）:
 
 ```swift
 protocol 会游泳 {}                         // 没有 associatedtype
@@ -957,7 +957,7 @@ func 造<T>(_ x: T) -> some 会游泳 { 青蛙() }
 两条边界，分清"跑起来看界面"和"只检查能不能编"：
 
 - 纯逻辑（字符串、数组、日期、算法）随便在终端跑
-- 用到 SwiftUI / UIKit 的代码**不能在终端跑起来看界面** —— 那要模拟器，只能走项目里的 `./部署/build.sh`。
+- 用到 SwiftUI / UIKit 的代码**不能在终端跑起来看界面** —— 那要模拟器，只能走项目里的 `code/部署/make.sh`。
   但"只检查能不能编"（不跑）在终端就能做 —— 注意下面 `-typecheck` 和 `-c` 的差别：
 
   **先记住 `-typecheck` 的坑：它不等于"能不能编"。** 它只跑到"类型检查"为止，后面（SILGen）才发现的错它不报 ——
@@ -985,11 +985,11 @@ func 造<T>(_ x: T) -> some 会游泳 { 青蛙() }
 
   ```bash
   cd /tmp && xcrun -sdk iphonesimulator swiftc -c -target arm64-apple-ios17.0-simulator \
-      /Users/X/keyios/Keyios/*.swift
+      /Users/X/keydog/mios/code/src/*.swift
   ```
 
   实测：整份项目源码这样编**通过**，零错零警告。
-  （research/ 里那几段实验用的 `-typecheck` 版更快，但别拿它当"能编"的证明。）
+  （code/demo研究/ 里那几段实验用的 `-typecheck` 版更快，但别拿它当"能编"的证明。）
   不加 `-sdk iphonesimulator` 会按 macOS 编，同一份代码立刻报 8 个错 —— 全是 `'bottomBar' is unavailable in macOS`，
   也就是说挡路的是**iOS 专属的 API**，不是 SwiftUI 本身。
 

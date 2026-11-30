@@ -28,18 +28,18 @@ struct KeyiosApp: App {  // App 是个协议(protocol), 这里表示 KeyiosApp �
 //
 // 2. 为什么没有 Info.plist？
 //    project.yml 里开了 `GENERATE_INFOPLIST_FILE: YES`，Xcode 按构建设置现生成。
-//    iCloud 能力写在 Keyios/Keyios.entitlements 里，由 project.yml 引用。
+//    iCloud 能力写在 src/Keyios.entitlements 里，由 project.yml 引用。
 //
 // 3. 界面代码在哪？（文件名规则：`pN` = 第 N 页, `fN` = 函数, `_` 开头 = 入口）
-//    Keyios/p0根.swift       —— 启动时读日记表，读完交给列表页
-//    Keyios/p1列表.swift      —— 日记列表页（唯一做完的页）
-//    Keyios/p1列表单行.swift  —— 列表里的"一行"长什么样
-//    Keyios/p1_底部按钮.swift —— 底部那条浮动按钮栏
-//    Keyios/p2脑图.swift      —— 脑图页（占位）
-//    Keyios/p3新建.swift      —— 新建页（占位）
-//    Keyios/f1文件名.swift    —— 文件名缩减（纯函数，无界面）
-//    Keyios/f2读日记.swift    —— 遍历 iCloud 目录读日记表（纯函数，无界面）
-//    Keyios/d1日记表.swift    —— 日记的数据结构（内存里长什么样）
-//    Keyios/t1样例测试数据.swift —— 假数据，只给 #Preview 用
-//    Keyios/Theme.swift       —— 配色
+//    src/p0根.swift       —— 启动时读日记表，读完交给列表页
+//    src/p1列表.swift      —— 日记列表页（唯一做完的页）
+//    src/p1列表单行.swift  —— 列表里的"一行"长什么样
+//    src/p1_底部按钮.swift —— 底部那条浮动按钮栏
+//    src/p2脑图.swift      —— 脑图页（占位）
+//    src/p3新建.swift      —— 新建页（占位）
+//    src/f1文件名.swift    —— 文件名缩减（纯函数，无界面）
+//    src/f2读日记.swift    —— 遍历 iCloud 目录读日记表（纯函数，无界面）
+//    src/d1日记表.swift    —— 日记的数据结构（内存里长什么样）
+//    src/t1样例测试数据.swift —— 假数据，只给 #Preview 用
+//    src/Theme.swift       —— 配色
 // ============================================================================

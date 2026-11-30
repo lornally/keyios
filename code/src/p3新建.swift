@@ -4,7 +4,7 @@
 // 从哪进来：日记列表页底部条的 `+` 按钮 -> 从底部升起这一页（sheet）
 // 在这里继续做：把下面的"占位"部分换成真正的 UI
 //
-// 将来这一页要干的事（见 mvp.md）：
+// 将来这一页要干的事（见 设计/归档/mvp.md）：
 //   输入第一行内容 -> 落成一个新的 .dog 文件（文件名 = root 文本）
 // ============================================================================
 
@@ -29,7 +29,7 @@ struct 新建V: View {
           .font(.footnote)
           .foregroundStyle(Theme.secondaryText)
 
-        Text("代码在 Keyios/p3新建.swift")
+        Text("代码在 src/p3新建.swift")
           .font(.footnote)
           .foregroundStyle(Theme.accent)
 

@@ -2,7 +2,7 @@ import Foundation
 
 // 解析器的可运行自检 (没有测试框架, 就几条断言). 改了解析规则先跑它, 再看 app.
 //
-//   swiftc -swift-version 6 Keyios/d2脑图节点.swift Keyios/f3解析dog.swift \
+//   swiftc -swift-version 6 src/d2脑图节点.swift src/f3解析dog.swift \
 //     检验/解析自检.swift -o /tmp/解析自检 && /tmp/解析自检
 
 @main

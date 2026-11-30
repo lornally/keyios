@@ -3,7 +3,7 @@
 // ============================================================================
 // 要带上 app 的源码一起类型检查 (因为要用项目里的类型):
 //   xcrun -sdk iphonesimulator swiftc -typecheck -target arm64-apple-ios17.0-simulator \
-//       Keyios/*.swift research/探测body真身.swift
+//       src/*.swift demo研究/探测body真身.swift
 //
 // 玩法: 故意把 body 赋给 Int, 让编译器把真实类型打在错误信息里。
 //

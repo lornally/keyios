@@ -6,7 +6,7 @@ DerivedData/
 # XcodeGen 产物 —— 真源是 project.yml, 这个不提交
 *.xcodeproj/
 
-# 构建产物 (build.sh 里把 DerivedData 放在这里)
+# 构建产物 (make.sh 里把 DerivedData 放在这里)
 .build/
 
 # SwiftPM
@@ -16,7 +16,7 @@ DerivedData/
 #     brew install slime-studio/tap/sourcekit-xcode-bsp && sourcekit-xcode-bsp init
 buildServer.json
 
-# 截图 (build.sh 输出, 只是用来看效果的)
+# 截图 (make.sh 输出, 只是用来看效果的)
 shots/
 
 # macOS

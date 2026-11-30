@@ -3,7 +3,7 @@
 // ============================================================================
 // 单独就能编, 不依赖项目代码:
 //   xcrun -sdk iphonesimulator swiftc -typecheck -target arm64-apple-ios17.0-simulator \
-//       research/some与any.swift
+//       code/demo研究/some与any.swift
 //
 // 约定: 每一段都是"跑过一遍确认过结果"的。故意写错的行都注释掉了,
 //       错误原文写在旁边 —— 想复现就取消注释再编一次。

@@ -10,7 +10,7 @@
 # 你想在 Device Hub 里手动戳哪台都行。
 #
 set -euo pipefail
-# 脚本归档在 部署/ 里, 工程 (project.yml) 在上一级; HERE 留着找同目录的 build.sh
+# 脚本归档在 部署/ 里, 工程 (project.yml) 在上一级; HERE 留着找同目录的 make.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE/.."
 
@@ -37,7 +37,7 @@ newest_iphones() {
 }
 
 # 先构建一次（后面的机型共用这个产物）
-"$HERE/build.sh" --no-gen >/dev/null
+"$HERE/make.sh" --no-gen >/dev/null
 
 mkdir -p "$OUT"
 

@@ -3,7 +3,7 @@
 // ============================================================================
 // 编译:
 //   xcrun -sdk iphonesimulator swiftc -typecheck -target arm64-apple-ios17.0-simulator \
-//       research/some之前怎么写.swift
+//       code/demo研究/some之前怎么写.swift
 //
 // 四种写法都编过一遍:
 //   ①②③ ✅ 能编译   ④ ❌ 故意留的错(注释掉了), 看它怎么崩的

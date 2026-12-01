@@ -33,9 +33,6 @@ struct 脑图V: View {
   @Environment(\.defaultMinListRowHeight) private var 默认行高
 
   // ── 拖动 ──
-  private let 短滑阈值: CGFloat = 30
-  private let 删除阈值: CGFloat = 120
-
   /// 拖动状态用引用类型: onDrag 写、DropDelegate 读, 不依赖两次刷新之间的同步。
   @State private var 拖动态 = 拖动状态()
 
@@ -184,14 +181,39 @@ struct 脑图V: View {
           if 编辑中 {
             行体(行)
           } else {
-            // 手势交给系统 .onDrag, 快速滑动就是滚动, 只有系统判断为拖动才起拖
+            // 拖动交给系统 .onDrag (长按起拖); 滑动交给系统 swipeActions。
+            // 两者都是系统手势, 和滚动一起由系统仲裁, 不再自己写 DragGesture。
             行体(行)
               .onDrag {
                 self.拖动态.id = 行.id
                 self.拖动态.拖动中 = true
                 return 拖放提供者(行.id)
               }
-              .simultaneousGesture(横滑手势(行))
+          }
+        }
+        // 左滑: 删除排第一 => 长左滑松手直接删; 短滑滑出后点[减少缩进]
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+          if !编辑中 {
+            Button(role: .destructive) {
+              withAnimation { self.删除节点(id: 行.id) }
+            } label: {
+              Label("删除", systemImage: "trash")
+            }
+            Button {
+              withAnimation { self.缩进行(id: 行.id, 增加: false) }
+            } label: {
+              Label("减少缩进", systemImage: "decrease.indent")
+            }
+          }
+        }
+        // 右滑: 增加缩进
+        .swipeActions(edge: .leading) {
+          if !编辑中 {
+            Button {
+              withAnimation { self.缩进行(id: 行.id, 增加: true) }
+            } label: {
+              Label("增加缩进", systemImage: "increase.indent")
+            }
           }
         }
         // 左右沿用系统默认 16；上下清 0, 让行内容自己撑满默认行高,
@@ -200,7 +222,6 @@ struct 脑图V: View {
           EdgeInsets(
             top: 0, leading: Theme.间距.s16, bottom: 0, trailing: Theme.间距.s16)
         )
-        .offset(x: 拖动态.横滑id == 行.id ? 拖动态.横滑位移 : 0)
         // 记每行在屏幕上的框, drop 落在哪一行/哪条缝自己算
         .background {
           GeometryReader { geo in
@@ -226,11 +247,6 @@ struct 脑图V: View {
           if 拖动态.提示 == .儿子(行.id) {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
               .fill(Color(uiColor: .secondarySystemFill))
-          }
-        }
-        .background {
-          if 拖动态.横滑id == 行.id, 拖动态.横滑位移 < -删除阈值 {
-            Color.red.opacity(0.18)
           }
         }
       }
@@ -565,40 +581,6 @@ struct 脑图V: View {
       guard 插成兄弟(&新树, 目标id: 父id, 节点: 节点, 后面: true) else { return }
     }
     树 = 新树
-  }
-
-  /// 左右短滑 = 缩进/反缩进; 长向左滑 = 删除。只认主轴, 过斜不响应。
-  private func 横滑手势(_ 行: 行项) -> some Gesture {
-    DragGesture(minimumDistance: 12)
-      .onChanged { 值 in
-        guard !拖动态.拖动中 else { 清横滑(); return }
-        let 移 = 值.translation
-        guard abs(移.width) > abs(移.height) * 1.2, abs(移.width) > 8 else {
-          清横滑()
-          return
-        }
-        拖动态.横滑id = 行.id
-        拖动态.横滑位移 = max(-160, min(移.width, 160))
-      }
-      .onEnded { 值 in
-        guard 拖动态.横滑id == 行.id, !拖动态.拖动中 else { 清横滑(); return }
-        let 移 = 值.translation
-        guard abs(移.width) > abs(移.height) * 1.2 else { 清横滑(); return }
-        let id = 行.id
-        if 移.width < -删除阈值 {
-          withAnimation { 删除节点(id: id) }
-        } else if 移.width < -短滑阈值 {
-          withAnimation { 缩进行(id: id, 增加: false) }
-        } else if 移.width > 短滑阈值 {
-          withAnimation { 缩进行(id: id, 增加: true) }
-        }
-        清横滑()
-      }
-  }
-
-  private func 清横滑() {
-    拖动态.横滑id = nil
-    拖动态.横滑位移 = 0
   }
 
   private func 当前时间() -> String {
@@ -1041,9 +1023,6 @@ private final class 拖动状态 {
   var 滚动偏移: CGFloat = 0
   /// 每行测量时的全局框 + 当时的滚动偏移
   var 行框们: [String: 行框] = [:]
-  /// 正在横滑的行 + 位移
-  var 横滑id: String?
-  var 横滑位移: CGFloat = 0
 }
 
 private struct 列表拖放: DropDelegate {

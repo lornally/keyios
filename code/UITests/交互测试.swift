@@ -31,19 +31,18 @@ final class 交互测试: XCTestCase {
     app.launch()
   }
 
-  /// 进详情页: 优先点"昨天"那篇(测试数据稳定), 没有就点第一行。
+  /// 进详情页: 等列表出来 -> 点 11-30 那篇日记 -> 等详情页的导航栏出现。
+  /// 不点第一行: 首页第一行永远是"今天"的新日记, 内容不固定, 测试要认一篇固定的。
+  /// 11-30 这篇的摘要里有"要做的事情", 用它定位。
   /// 注意不能点 cells.firstMatch: 那是分组标题("本周")的 cell, 点不动。
   /// 日记行的 cell 里包着一个按钮, 所以用 cells.buttons 定位。
   private func 进详情页() -> XCUIElementQuery {
-    let 昨天行 = app.cells.buttons.matching(
-      NSPredicate(format: "label BEGINSWITH %@", "昨天")
+    let 目标行 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "要做的事情")
     ).firstMatch
-    let 第一行 = 昨天行.waitForExistence(timeout: 5)
-      ? 昨天行
-      : app.cells.buttons.firstMatch
-    XCTAssertTrue(第一行.waitForExistence(timeout: 30), "列表 30 秒没出来")
+    XCTAssertTrue(目标行.waitForExistence(timeout: 30), "列表 30 秒没出来")
     print("=== 列表页层级 ===\n\(app.debugDescription)")
-    第一行.tap()
+    目标行.tap()
     sleep(3)
     print("=== 点击后层级 ===\n\(app.debugDescription)")
     let 截图 = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -72,28 +71,53 @@ final class 交互测试: XCTestCase {
     add(截图)
   }
 
-  /// 右短滑 = 缩进一格; 左长滑 = 删除。
-  func test横向短滑缩进() {
+  /// 右滑滑出系统按钮, 点[增加缩进] = 缩进一格。
+  func test右滑缩进() {
     _ = 进详情页()
     let 行 = app.staticTexts["建个规则"].firstMatch
     XCTAssertTrue(行.waitForExistence(timeout: 5), "找不到要缩进的行")
     let 前x = 行.frame.minX
     行.swipeRight()
+    let 按钮 = app.buttons["增加缩进"].firstMatch
+    XCTAssertTrue(按钮.waitForExistence(timeout: 3), "右滑没有滑出[增加缩进]")
+    按钮.tap()
     sleep(1)
     let 后x = 行.frame.minX
     print("右滑缩进: x \(前x) -> \(后x)")
-    XCTAssertGreaterThan(后x, 前x + 10, "右短滑应该增加缩进")
+    XCTAssertGreaterThan(后x, 前x + 10, "点[增加缩进]应该缩进一格")
   }
 
-  func test长左滑删除() {
+  /// 左滑滑出系统按钮, 点[删除] = 删除这一行。
+  func test左滑删除() {
     _ = 进详情页()
     let 行 = app.staticTexts.matching(
       NSPredicate(format: "label BEGINSWITH %@", "摘要里面如果位置不够")
     ).firstMatch
     XCTAssertTrue(行.waitForExistence(timeout: 5), "找不到要删除的行")
     行.swipeLeft()
+    let 删除 = app.buttons["删除"].firstMatch
+    XCTAssertTrue(删除.waitForExistence(timeout: 3), "左滑没有滑出[删除]")
+    删除.tap()
     sleep(1)
-    XCTAssertFalse(行.exists, "长左滑应该删除这一行")
+    XCTAssertFalse(行.exists, "点[删除]应该删除这一行")
+  }
+
+  /// 长左滑 = 全滑, 应该不点按钮直接删除。
+  func test长左滑直接删除() {
+    _ = 进详情页()
+    let 行 = app.staticTexts.matching(
+      NSPredicate(format: "label BEGINSWITH %@", "摘要里面如果位置不够")
+    ).firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 5), "找不到要删除的行")
+    let 起点 = 行.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+    let 终点 = 起点.withOffset(CGVector(dx: -360, dy: 0))
+    起点.press(forDuration: 0.05, thenDragTo: 终点)
+    sleep(2)
+    let 截图 = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    截图.name = "长左滑后"
+    截图.lifetime = .keepAlways
+    add(截图)
+    XCTAssertFalse(行.exists, "长左滑应该不点按钮直接删除")
   }
 
   /// 上下滑动 + 长按拖动, 全程打印可访问性层级, 便于失败时定位。

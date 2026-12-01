@@ -4,7 +4,7 @@
 #
 #   ./部署/iphone.sh             Release 构建, 和 TestFlight 同一份配置
 #   ./部署/iphone.sh --debug     Debug 构建
-#   DEVICE=<UDID> ./部署/iphone.sh   多台真机时指定用哪台
+#   DEVICE=<UDID 或 devicectl identifier> ./部署/iphone.sh   多台真机时指定用哪台
 #
 # 前提:
 #   * iPhone 用数据线连着 Mac, 已解锁, 已在"访达/Xcode"里点过"信任"
@@ -23,29 +23,78 @@ PROJECT=Keyios
 SCHEME=Keyios
 BUNDLE_ID=cn.isuyu.keyios
 
+# 自动签名用的 App Store Connect API key (和 release.sh / macOS 版 Keydog 同一把)。
+# 有它就**不用**在这台 Mac 的 Xcode 里登录 Apple ID: xcodebuild 会拿它去后台
+# 拉开发证书和带 iCloud 能力的 profile。key 文件不在仓库里, 换机器要自己放。
+KEY_ID=2286U5XBNK
+ISSUER=0dba0a22-a772-40a8-98c9-46d2b083856c
+API_KEY="$HOME/.private_keys/AuthKey_${KEY_ID}.p8"
+AUTH_ARGS=(-allowProvisioningUpdates)
+if [[ -f "$API_KEY" ]]; then
+  AUTH_ARGS+=(
+    -authenticationKeyPath "$API_KEY"
+    -authenticationKeyID "$KEY_ID"
+    -authenticationKeyIssuerID "$ISSUER"
+  )
+else
+  echo "提示: 没找到 $API_KEY; 自动签名需要先在 Xcode 里登录 Apple ID。" >&2
+fi
+
 CONFIG=Release
 if [[ "${1:-}" == "--debug" ]]; then CONFIG=Debug; fi
 
 echo "==> xcodegen generate"
 xcodegen generate >/dev/null
 
-# 找真机: devicectl 列表里带 simulated 的是模拟器; 真机的 UDID 形如
-# 00008101-0005150A213A001E (8-16 位十六进制)
-if [[ -z "${DEVICE:-}" ]]; then
-  DEVICE=$(xcrun devicectl list devices 2>/dev/null \
-    | grep -v simulated \
-    | grep -oiE '[0-9a-f]{8}-[0-9a-f]{16}' | head -1 || true)
-fi
-if [[ -z "${DEVICE:-}" ]]; then
-  echo "没找到真机。插上 iPhone, 解锁, 点\"信任\"再来。" >&2
+# 找真机。两个工具要的设备号不是同一个:
+#   xcodebuild -destination id=…  要硬件 UDID, 形如 00008101-0005150A213A001E
+#   xcrun devicectl --device …    要 devicectl 自己的 identifier
+# 不同 Mac / Xcode 下文本输出的 Identifier 列含义不一样 (有的给 UDID, 有的给
+# CoreDevice UUID), 所以不解析文本, 只读 devicectl 承诺稳定的 JSON。
+command -v python3 >/dev/null 2>&1 || {
+  echo "缺 python3 (命令行工具自带; 没有就 xcode-select --install)。" >&2
+  exit 1
+}
+DEVLIST=$(mktemp)
+trap 'rm -f "$DEVLIST"' EXIT
+xcrun devicectl list devices --json-output "$DEVLIST" >/dev/null 2>&1 || {
+  echo "devicectl 读不出设备列表。确认 Xcode 正常, iPhone 插着且已解锁。" >&2
+  exit 1
+}
+# 输出 "<UDID> <devicectl identifier>"; DEVICE 可指定其中任意一个。
+DEVICE_INFO=$(python3 -I - "$DEVLIST" "${DEVICE:-}" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as f:
+    devices = json.load(f)["result"]["devices"]
+
+want = (sys.argv[2] if len(sys.argv) > 2 else "").lower()
+for d in devices:
+    hw = d.get("hardwareProperties") or {}
+    udid = hw.get("udid") or ""
+    ident = d.get("identifier") or ""
+    if (hw.get("reality") or "").lower() == "simulated" or not udid:
+        continue
+    if want and want not in (udid.lower(), ident.lower()):
+        continue
+    print(udid, ident)
+    break
+PY
+) || { echo "解析设备列表失败。" >&2; exit 1; }
+
+BUILD_DEVICE=${DEVICE_INFO%% *}
+RUN_DEVICE=${DEVICE_INFO#* }
+if [[ -z "$BUILD_DEVICE" ]]; then
+  echo "没找到真机 (DEVICE=${DEVICE:-未指定})。插上 iPhone, 解锁, 点\"信任\"再来。" >&2
   exit 1
 fi
-echo "==> 真机 $DEVICE"
+echo "==> 真机 $BUILD_DEVICE"
 
 echo "==> 构建 ($CONFIG)"
 xcodebuild -project "$PROJECT.xcodeproj" -scheme "$SCHEME" -configuration "$CONFIG" \
-  -destination "id=$DEVICE" -derivedDataPath .build/device \
-  -allowProvisioningUpdates build 2>&1 | tail -5
+  -destination "id=$BUILD_DEVICE" -derivedDataPath .build/device \
+  "${AUTH_ARGS[@]}" build 2>&1 | tail -5
 
 APP=".build/device/Build/Products/$CONFIG-iphoneos/$PROJECT.app"
 if [[ ! -d "$APP" ]]; then
@@ -54,11 +103,11 @@ if [[ ! -d "$APP" ]]; then
 fi
 
 echo "==> 安装"
-xcrun devicectl device install app --device "$DEVICE" "$APP"
+xcrun devicectl device install app --device "$RUN_DEVICE" "$APP"
 
 echo "==> 启动"
 if ! LAUNCH_OUT=$(xcrun devicectl device process launch --terminate-existing \
-  --device "$DEVICE" "$BUNDLE_ID" 2>&1); then
+  --device "$RUN_DEVICE" "$BUNDLE_ID" 2>&1); then
   echo "$LAUNCH_OUT"
   if grep -qi "unlock" <<<"$LAUNCH_OUT"; then
     echo "手机锁着。解锁 iPhone 后再跑一次 ./部署/iphone.sh (或直接点桌面图标)。" >&2

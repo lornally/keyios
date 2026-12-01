@@ -38,8 +38,11 @@ struct Bar: ToolbarContent {
   var onSearch: () -> Void = {}
   var onNew: () -> Void = {}
 
-  /// 待办分类，**顺序即重要性**（越靠左越不容易被收进 ···）
-  private let categories = ["待办", "持续", "暂缓", "完成", "全部"]
+  // 待办分类，**顺序即重要性**（越靠左越不容易被收进 ···）：
+  //   待办  持续  暂缓  完成  全部
+  // 分类只有这 5 个，下面直接平铺。为什么不用 ForEach 循环：
+  // `ForEach` 符合 `ToolbarContent` 是 iOS 27 SDK 才加的 API，
+  // Xcode 26 / iOS 26 SDK 的 ToolbarContentBuilder 收不了，会编译报错。
 
   var body: some ToolbarContent {
 
@@ -70,12 +73,13 @@ struct Bar: ToolbarContent {
       Button(action: onNew) { Image(systemName: "plus").foregroundStyle(Color.white) }
     }
 
-    // 待办分类们，一个按钮一个胶囊
-    ForEach(categories, id: \.self) { name in
-      BarButton {
-        Button(name) {}  // 选中的行为还没做
-      }
-    }
+    // 待办分类们，一个按钮一个胶囊。顺序即重要性，和上面注释一致。
+    // （选中的行为还没做）
+    BarButton { Button("待办") {} }
+    BarButton { Button("持续") {} }
+    BarButton { Button("暂缓") {} }
+    BarButton { Button("完成") {} }
+    BarButton { Button("全部") {} }
   }
 }
 

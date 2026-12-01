@@ -532,14 +532,6 @@ struct 脑图V: View {
 
   // MARK: - 编辑态键盘操作
 
-  private func 删除当前() {
-    guard let id = 编辑行id else { return }
-    焦点 = nil
-    withAnimation { 删除节点(id: id) }
-    编辑行id = nil
-    编辑快照 = [:]
-  }
-
   private func 新建节点(儿子: Bool) {
     guard let 当前id = 编辑行id else { return }
     let 新 = 脑图节点(id: UUID().uuidString, 时间: 当前时间(), 正文: "")
@@ -556,13 +548,6 @@ struct 脑图V: View {
     焦点 = nil
     待聚焦 = 新.id
     编辑行id = 新.id
-  }
-
-  private func 移动当前(上: Bool) {
-    guard let id = 编辑行id else { return }
-    var 新树 = 树
-    guard 移动兄弟(&新树, id: id, 上: 上) else { return }
-    树 = 新树
   }
 
   private func 缩进当前(增加: Bool) {
@@ -620,20 +605,6 @@ struct 脑图V: View {
     let 格式 = DateFormatter()
     格式.dateFormat = "HH:mm"
     return 格式.string(from: Date())
-  }
-
-  @discardableResult
-  private func 移动兄弟(_ 列表: inout [脑图节点], id: String, 上: Bool) -> Bool {
-    if let i = 列表.firstIndex(where: { $0.id == id }) {
-      let j = 上 ? i - 1 : i + 1
-      guard 列表.indices.contains(j) else { return true }
-      列表.swapAt(i, j)
-      return true
-    }
-    for k in 列表.indices {
-      if 移动兄弟(&列表[k].子, id: id, 上: 上) { return true }
-    }
-    return false
   }
 
   private func 前一兄弟(_ 列表: [脑图节点], id: String) -> String? {
@@ -904,22 +875,19 @@ struct 脑图V: View {
   /// 编辑态: 键盘正上方一整行, 所有操作一次露出, 不靠系统 ···
   private var 键盘快捷栏: some View {
     HStack(spacing: 0) {
-      快捷按钮("delete.left", "删除") { 删除当前() }
-      快捷按钮("plus", "新建儿子") { 新建节点(儿子: true) }
-      快捷按钮("equal", "新建弟弟") { 新建节点(儿子: false) }
-      快捷按钮("chevron.up", "上移") { 移动当前(上: true) }
-      快捷按钮("chevron.down", "下移") { 移动当前(上: false) }
-      快捷按钮("increase.indent", "增加缩进") { 缩进当前(增加: true) }
-      快捷按钮("decrease.indent", "减少缩进") { 缩进当前(增加: false) }
+      快捷按钮("arrow.turn.down.right", "子", "新建儿子") { 新建节点(儿子: true) }
+      快捷按钮("plus", "弟", "新建弟弟") { 新建节点(儿子: false) }
+      快捷按钮("arrow.left", "反缩", "减少缩进") { 缩进当前(增加: false) }
+      快捷按钮("arrow.right", "缩进", "增加缩进") { 缩进当前(增加: true) }
 
       Button("完成") { 完成编辑() }
         .font(.body.weight(.semibold))
         .lineLimit(1)
         .fixedSize()
-        .padding(.horizontal, Theme.间距.s12)
+        .padding(.horizontal, Theme.间距.s16)
         .frame(minHeight: 44)
     }
-    .frame(height: 46)
+    .frame(height: 50)
     .background(.bar)
     .overlay(alignment: .top) {
       Rectangle()
@@ -928,12 +896,18 @@ struct 脑图V: View {
     }
   }
 
-  private func 快捷按钮(_ 图: String, _ 名: String, _ 动: @escaping () -> Void) -> some View {
+  private func 快捷按钮(
+    _ 图: String, _ 字: String, _ 名: String, _ 动: @escaping () -> Void
+  ) -> some View {
     Button(action: 动) {
-      Image(systemName: 图)
-        .font(.system(size: 17, weight: .medium))
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .contentShape(Rectangle())
+      VStack(spacing: 1) {
+        Image(systemName: 图)
+          .font(.system(size: 16, weight: .medium))
+        Text(字)
+          .font(.system(size: 9))
+      }
+      .frame(maxWidth: .infinity, minHeight: 44)
+      .contentShape(Rectangle())
     }
     .accessibilityLabel(名)
   }

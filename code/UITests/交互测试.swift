@@ -31,11 +31,16 @@ final class 交互测试: XCTestCase {
     app.launch()
   }
 
-  /// 进详情页: 等列表出来 -> 点第一行 -> 等详情页的导航栏出现。
+  /// 进详情页: 优先点"昨天"那篇(测试数据稳定), 没有就点第一行。
   /// 注意不能点 cells.firstMatch: 那是分组标题("本周")的 cell, 点不动。
   /// 日记行的 cell 里包着一个按钮, 所以用 cells.buttons 定位。
   private func 进详情页() -> XCUIElementQuery {
-    let 第一行 = app.cells.buttons.firstMatch
+    let 昨天行 = app.cells.buttons.matching(
+      NSPredicate(format: "label BEGINSWITH %@", "昨天")
+    ).firstMatch
+    let 第一行 = 昨天行.waitForExistence(timeout: 5)
+      ? 昨天行
+      : app.cells.buttons.firstMatch
     XCTAssertTrue(第一行.waitForExistence(timeout: 30), "列表 30 秒没出来")
     print("=== 列表页层级 ===\n\(app.debugDescription)")
     第一行.tap()
@@ -54,7 +59,7 @@ final class 交互测试: XCTestCase {
   /// 点行文字进入单行编辑: 应该只有当前行变成 TextField, 其他行保持展示。
   func test进入单行编辑() {
     _ = 进详情页()
-    let 目标 = app.staticTexts["首页列表信息精简"].firstMatch
+    let 目标 = app.cells.staticTexts.firstMatch
     XCTAssertTrue(目标.waitForExistence(timeout: 5), "找不到要编辑的行")
     目标.tap()
     sleep(2)

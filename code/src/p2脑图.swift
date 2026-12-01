@@ -877,8 +877,8 @@ struct 脑图V: View {
     HStack(spacing: 0) {
       快捷按钮("arrow.turn.down.right", "子", "新建儿子") { 新建节点(儿子: true) }
       快捷按钮("plus", "弟", "新建弟弟") { 新建节点(儿子: false) }
-      符号按钮("decrease.indent", "减少缩进") { 缩进当前(增加: false) }
-      符号按钮("increase.indent", "增加缩进") { 缩进当前(增加: true) }
+      符号按钮("arrow.left.to.line", "减少缩进") { 缩进当前(增加: false) }
+      符号按钮("arrow.right.to.line", "增加缩进") { 缩进当前(增加: true) }
 
       Button("完成") { 完成编辑() }
         .font(.body.weight(.semibold))

@@ -23,7 +23,8 @@ struct 脑图V: View {
   @State private var 加载: 载入状态 = .加载中
   @State private var 样式: 树样式 = .左轴
   @State private var 文字同色 = true
-  @State private var 编辑中 = false
+  @State private var 编辑行id: String?
+  private var 编辑中: Bool { 编辑行id != nil }
   @State private var 待聚焦: String?
   /// 进编辑态时各节点的正文: 提交时如果被清空, 用它还原
   @State private var 编辑快照: [String: String] = [:]
@@ -97,13 +98,48 @@ struct 脑图V: View {
     }
     .navigationTitle(日记名f.缩写(日记.文件名))
     .navigationBarTitleDisplayMode(.inline)
+    // 编辑态的操作全部走键盘快捷栏; 右上角不再放[编辑]
     .toolbar {
-      ToolbarItem(placement: .topBarTrailing) {
-        Button(编辑中 ? "完成" : "编辑") {
-          if 编辑中 { 完成编辑() } else { 开始编辑() }
+      if 编辑行id != nil {
+        ToolbarItemGroup(placement: .keyboard) {
+          Button("完成") { 完成编辑() }
+            .bold()
+
+          Button { 删除当前() } label: {
+            Image(systemName: "delete.left")
+          }
+          .accessibilityLabel("删除")
+
+          Button { 新建节点(儿子: true) } label: {
+            Image(systemName: "plus")
+          }
+          .accessibilityLabel("新建儿子")
+
+          Button { 新建节点(儿子: false) } label: {
+            Image(systemName: "equal")
+          }
+          .accessibilityLabel("新建弟弟")
+
+          Button { 移动当前(上: true) } label: {
+            Image(systemName: "chevron.up")
+          }
+          .accessibilityLabel("上移")
+
+          Button { 移动当前(上: false) } label: {
+            Image(systemName: "chevron.down")
+          }
+          .accessibilityLabel("下移")
+
+          Button { 缩进当前(增加: true) } label: {
+            Image(systemName: "increase.indent")
+          }
+          .accessibilityLabel("增加缩进")
+
+          Button { 缩进当前(增加: false) } label: {
+            Image(systemName: "decrease.indent")
+          }
+          .accessibilityLabel("减少缩进")
         }
-        // 主色只给这个按钮, 别让页面的 tint 漏到系统控件 (滑动删除等)
-        .tint(Theme.accent)
       }
     }
     // 列表页的系统底栏别跟到详情页来 (否则会多出一组 ···)
@@ -204,7 +240,9 @@ struct 脑图V: View {
           GeometryReader { geo in
             Color.clear.preference(
               key: 行框键.self,
-              value: [行.id: geo.frame(in: .global)])
+              value: [
+                行.id: 行框(框: geo.frame(in: .global), 偏移: 拖动态.滚动偏移)
+              ])
           }
         }
         // 缝隙: 把那一行的分隔线点亮加粗; 行中央: 整行加重
@@ -239,6 +277,7 @@ struct 脑图V: View {
       }
     }
     .listStyle(.insetGrouped)  // 和列表页同一套系统样式, 不自己铺底色
+    .modifier(滚动监听 { self.拖动态.滚动偏移 = $0 })
     .onPreferenceChange(行框键.self) {
       拖动态.行框们 = $0
     }
@@ -258,22 +297,16 @@ struct 脑图V: View {
   /// 左轴样式：缩进 + 竖向主干；横向底线直接用 List 自带的分隔线。
   private func 轴行(_ 行: 行项) -> some View {
     内容(行)
-      .padding(.leading, Theme.间距.s24 + CGFloat(行.层) * Theme.间距.s24)  // 每层右移 24
+      .padding(.leading, Theme.间距.s24 * 2 + CGFloat(行.层) * Theme.间距.s24)  // 折叠列 + 缩进
       // 行内容撑满系统默认行高, 竖线才能从行顶连到行底的分隔线
       .frame(maxWidth: .infinity, minHeight: 默认行高, alignment: .leading)
       // 分隔线的左起点对齐到本行的轴/主干；右边保持整行
       .alignmentGuide(.listRowSeparatorLeading) { _ in 行.分隔线起点 }
       // 竖向主干：每行只画经过自己的祖先主干，画到行底；横向交给分隔线
       .overlay { 竖线(行) }
-      // 折叠热区: 行首 22pt 宽的隐形竖条, 一级正好盖住缩进符号的位置
+      // 最左一列: 空白折叠气泡; 不能折叠的行留同宽空位
       .overlay(alignment: .leading) {
-        if 行.节点.有子 {
-          Color.clear
-            .frame(width: 22)
-            .contentShape(Rectangle())
-            .offset(x: CGFloat(行.层) * Theme.间距.s24)
-            .onTapGesture { 切换折叠(行.节点) }
-        }
+        折叠列(行)
       }
   }
 
@@ -287,7 +320,8 @@ struct 脑图V: View {
       let 高 = 尺寸.height
 
       for 层 in 行.竖线层 {
-        let x = Theme.间距.s24 + CGFloat(层) * Theme.间距.s24 + Theme.脑图.主干偏移
+        let x =
+          Theme.间距.s24 * 2 + CGFloat(层) * Theme.间距.s24 + Theme.脑图.主干偏移
         let 是直接父 = 层 == 行.层 - 1
 
         var 线 = Path()
@@ -322,16 +356,25 @@ struct 脑图V: View {
     guard 拖动态.id != nil else { return nil }
     let 框们 = 拖动态.行框们
     guard !框们.isEmpty else { return nil }
+    let 当前偏移 = 拖动态.滚动偏移
 
-    var 命中 = 框们.first { 全局.y >= $0.value.minY && 全局.y <= $0.value.maxY }
+    // 行框是"测量时全局框 + 当时滚动偏移"; 滚动后按差值还原当前位置
+    func 当前框(_ 项: 行框) -> CGRect {
+      项.框.offsetBy(dx: 0, dy: -(当前偏移 - 项.偏移))
+    }
+
+    var 命中 = 框们.first {
+      let 框 = 当前框($0.value)
+      return 全局.y >= 框.minY && 全局.y <= 框.maxY
+    }
     if 命中 == nil {
       命中 = 框们.min {
-        abs($0.value.midY - 全局.y) < abs($1.value.midY - 全局.y)
+        abs(当前框($0.value).midY - 全局.y) < abs(当前框($1.value).midY - 全局.y)
       }
     }
     guard let 命中 else { return nil }
 
-    let 框 = 命中.value
+    let 框 = 当前框(命中.value)
     let 比例 = (全局.y - 框.minY) / max(框.height, 1)
     let 位: 拖放位置 =
       比例 < 0.25 ? .前(命中.key) : (比例 > 0.75 ? .后(命中.key) : .儿子(命中.key))
@@ -342,10 +385,28 @@ struct 脑图V: View {
 
   private func 列表行(_ 行: 行项) -> some View {
     HStack(alignment: .top, spacing: Theme.间距.s8) {
+      折叠列(行)
       标记区(行)
       内容(行)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// 行最左固定宽度的一列: 能折叠的行画一个空白气泡, 其它行留空
+  @ViewBuilder
+  private func 折叠列(_ 行: 行项) -> some View {
+    if 行.节点.有子, 编辑行id != 行.id {
+      Circle()
+        .fill(Color(uiColor: .tertiarySystemFill))
+        .frame(width: 20, height: 20)
+        .frame(width: Theme.间距.s24, height: Theme.间距.s24)
+        .contentShape(Rectangle())
+        .onTapGesture { 切换折叠(行.节点) }
+        .accessibilityLabel(折叠中.contains(行.id) ? "展开" : "折叠")
+    } else {
+      Color.clear
+        .frame(width: Theme.间距.s24, height: Theme.间距.s24)
+    }
   }
 
   private func 标记区(_ 行: 行项) -> some View {
@@ -357,18 +418,19 @@ struct 脑图V: View {
       }
     }
     .frame(height: 行.层 == 0 ? 26 : 22)  // 圆点跟着第一行文字的高度走
-    .contentShape(Rectangle())
-    .onTapGesture { 切换折叠(行.节点) }
   }
 
   // MARK: - 两种样式共用的一行
 
   @ViewBuilder
   private func 内容(_ 行: 行项) -> some View {
-    if 编辑中 {
+    if 编辑行id == 行.id {
       编辑内容(行)
     } else {
       显示内容(行)
+        // 中央文字区单击 -> 这一行进入编辑
+        .contentShape(Rectangle())
+        .onTapGesture { 开始编辑(行.id) }
     }
   }
 
@@ -410,18 +472,24 @@ struct 脑图V: View {
           .monospacedDigit()
           .foregroundStyle(时间颜色(行))
       }
-      TextField("", text: 正文绑定(行.id), axis: .vertical)
+      TextField("", text: 正文绑定(行.id))
         .textFieldStyle(.plain)
         .font(顶层 ? .headline : .body)  // 和显示态一致
         .foregroundStyle(正文颜色(行))
         .focused($焦点, equals: 行.id)
-        .onSubmit { 焦点 = nil }
+        // C1: 回车 = 新建弟弟
+        .onSubmit { 新建节点(儿子: false) }
         .onAppear {
           guard 待聚焦 == 行.id else { return }
           待聚焦 = nil
           DispatchQueue.main.async { 焦点 = 行.id }
         }
-      // 编辑时 TextField 会吃掉整行宽度, 徽章贴不到文字尾巴上, 先不显示
+      // 编辑态: 修饰符显示原文, 不显示图标徽章
+      if let 图标 = 行.节点.图标 {
+        Text(" " + 图标)
+          .font(.footnote)
+          .foregroundStyle(时间颜色(行))
+      }
     }
   }
 
@@ -471,7 +539,7 @@ struct 脑图V: View {
   // MARK: - 折叠 / 编辑
 
   private func 切换折叠(_ 节点: 脑图节点) {
-    guard 节点.有子 else { return }
+    guard 节点.有子, 节点.id != 编辑行id else { return }
     if 折叠中.contains(节点.id) {
       折叠中.remove(节点.id)
     } else {
@@ -480,20 +548,106 @@ struct 脑图V: View {
     if 待聚焦 == 节点.id { 待聚焦 = nil }
   }
 
-  private func 开始编辑(_ 节点id: String? = nil) {
+  private func 开始编辑(_ 节点id: String) {
     if 编辑快照.isEmpty {
       编辑快照 = 全部正文(树)
     }
     待聚焦 = 节点id
-    编辑中 = true
+    编辑行id = 节点id
   }
 
   private func 完成编辑() {
     焦点 = nil
     整理正文(&树)
     待聚焦 = nil
-    编辑中 = false
+    编辑行id = nil
     编辑快照 = [:]
+  }
+
+  // MARK: - 编辑态键盘操作
+
+  private func 删除当前() {
+    guard let id = 编辑行id else { return }
+    焦点 = nil
+    withAnimation { 删除节点(id: id) }
+    编辑行id = nil
+    编辑快照 = [:]
+  }
+
+  private func 新建节点(儿子: Bool) {
+    guard let 当前id = 编辑行id else { return }
+    let 新 = 脑图节点(id: UUID().uuidString, 时间: 当前时间(), 正文: "")
+    var 新树 = 树
+    var 成功 = false
+    if 儿子 {
+      成功 = 插成儿子(&新树, 目标id: 当前id, 节点: 新)
+      折叠中.remove(当前id)
+    } else {
+      成功 = 插成兄弟(&新树, 目标id: 当前id, 节点: 新, 后面: true)
+    }
+    guard 成功 else { return }
+    树 = 新树
+    焦点 = nil
+    待聚焦 = 新.id
+    编辑行id = 新.id
+  }
+
+  private func 移动当前(上: Bool) {
+    guard let id = 编辑行id else { return }
+    var 新树 = 树
+    guard 移动兄弟(&新树, id: id, 上: 上) else { return }
+    树 = 新树
+  }
+
+  private func 缩进当前(增加: Bool) {
+    guard let id = 编辑行id else { return }
+    var 新树 = 树
+    if 增加 {
+      guard let 前id = 前一兄弟(树, id: id), let 节点 = 取出(&新树, id: id) else { return }
+      guard 插成儿子(&新树, 目标id: 前id, 节点: 节点) else { return }
+    } else {
+      guard let 父id = 父id(树, id: id), let 节点 = 取出(&新树, id: id) else { return }
+      guard 插成兄弟(&新树, 目标id: 父id, 节点: 节点, 后面: true) else { return }
+    }
+    树 = 新树
+  }
+
+  private func 当前时间() -> String {
+    let 格式 = DateFormatter()
+    格式.dateFormat = "HH:mm"
+    return 格式.string(from: Date())
+  }
+
+  @discardableResult
+  private func 移动兄弟(_ 列表: inout [脑图节点], id: String, 上: Bool) -> Bool {
+    if let i = 列表.firstIndex(where: { $0.id == id }) {
+      let j = 上 ? i - 1 : i + 1
+      guard 列表.indices.contains(j) else { return true }
+      列表.swapAt(i, j)
+      return true
+    }
+    for k in 列表.indices {
+      if 移动兄弟(&列表[k].子, id: id, 上: 上) { return true }
+    }
+    return false
+  }
+
+  private func 前一兄弟(_ 列表: [脑图节点], id: String) -> String? {
+    if let i = 列表.firstIndex(where: { $0.id == id }) {
+      return i > 0 ? 列表[i - 1].id : nil
+    }
+    for 节点 in 列表 {
+      if let 找 = 前一兄弟(节点.子, id: id) { return 找 }
+    }
+    return nil
+  }
+
+  private func 父id(_ 列表: [脑图节点], id: String, 父: String? = nil) -> String? {
+    if 列表.contains(where: { $0.id == id }) { return 父 }
+    for 节点 in 列表 {
+      if let 找 = 父id(节点.子, id: id, 父: 节点.id) { return 找 }
+    }
+    return nil
   }
 
   /// 落盘前的那点整理搬到提交时: 去首尾空白; 清空了的还原成编辑前
@@ -730,8 +884,15 @@ struct 脑图V: View {
     树 = 值.树
     折叠中 = 值.折叠
     待聚焦 = nil
-    编辑中 = false
+    编辑行id = nil
     编辑快照 = [:]
+
+    // 空日记: 直接摆一个空节点, 进编辑态
+    if 树.isEmpty {
+      let 空 = 脑图节点(id: UUID().uuidString, 正文: "")
+      树 = [空]
+      开始编辑(空.id)
+    }
   }
 
   // MARK: - 底部控制条
@@ -813,12 +974,12 @@ private struct 行项: Identifiable {
 
   /// 父主干（也是本行竖线）的 x
   var 主干x: CGFloat {
-    Theme.间距.s24 + CGFloat(层) * Theme.间距.s24 - Theme.脑图.主干偏移
+    Theme.间距.s24 * 2 + CGFloat(层) * Theme.间距.s24 - Theme.脑图.主干偏移
   }
 
   /// 本行分隔线的左起点：一级从轴开始；其余让出圆角，接在主干拐弯后面
   var 分隔线起点: CGFloat {
-    层 == 0 ? Theme.脑图.轴x : 主干x + Theme.脑图.折角
+    层 == 0 ? Theme.脑图.轴x + Theme.间距.s24 : 主干x + Theme.脑图.折角
   }
 }
 
@@ -837,14 +998,22 @@ private enum 拖放位置: Equatable {
 }
 
 /// 拖动状态是引用类型：手势写、body 读，不依赖两次刷新之间的同步。
+private struct 行框: Equatable {
+  var 框: CGRect
+  /// 测量这一框时的列表滚动偏移
+  var 偏移: CGFloat
+}
+
 @Observable
 private final class 拖动状态 {
   var id: String?
   var 提示: 拖放位置?
   /// 系统拖起后, 顶层 drop overlay 才出现
   var 拖动中 = false
-  /// 每行在屏幕上的框, 落点自己算
-  var 行框们: [String: CGRect] = [:]
+  /// 列表当前滚动偏移（iOS 18 onScrollGeometryChange）
+  var 滚动偏移: CGFloat = 0
+  /// 每行测量时的全局框 + 当时的滚动偏移
+  var 行框们: [String: 行框] = [:]
 }
 
 private struct 列表拖放: DropDelegate {
@@ -877,9 +1046,25 @@ private struct 列表拖放: DropDelegate {
   }
 }
 
+private struct 滚动监听: ViewModifier {
+  let 更新: (CGFloat) -> Void
+
+  func body(content: Content) -> some View {
+    if #available(iOS 18.0, *) {
+      content.onScrollGeometryChange(for: CGFloat.self) {
+        $0.contentOffset.y
+      } action: { _, 新 in
+        更新(新)
+      }
+    } else {
+      content
+    }
+  }
+}
+
 private struct 行框键: PreferenceKey {
-  static var defaultValue: [String: CGRect] { [:] }
-  static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+  static var defaultValue: [String: 行框] { [:] }
+  static func reduce(value: inout [String: 行框], nextValue: () -> [String: 行框]) {
     value.merge(nextValue()) { _, 新 in 新 }
   }
 }

@@ -31,7 +31,7 @@ final class 交互测试: XCTestCase {
     app.launch()
   }
 
-  /// 进详情页: 等列表出来 -> 点第一行 -> 等右上角[编辑]出现。
+  /// 进详情页: 等列表出来 -> 点第一行 -> 等详情页的导航栏出现。
   /// 注意不能点 cells.firstMatch: 那是分组标题("本周")的 cell, 点不动。
   /// 日记行的 cell 里包着一个按钮, 所以用 cells.buttons 定位。
   private func 进详情页() -> XCUIElementQuery {
@@ -46,9 +46,25 @@ final class 交互测试: XCTestCase {
     截图.lifetime = .keepAlways
     add(截图)
     XCTAssertTrue(
-      app.buttons["编辑"].waitForExistence(timeout: 15), "详情页没出来")
+      app.navigationBars.firstMatch.waitForExistence(timeout: 15), "详情页没出来")
     sleep(1)
     return app.cells
+  }
+
+  /// 点行文字进入单行编辑: 应该只有当前行变成 TextField, 其他行保持展示。
+  func test进入单行编辑() {
+    _ = 进详情页()
+    let 目标 = app.staticTexts["首页列表信息精简"].firstMatch
+    XCTAssertTrue(目标.waitForExistence(timeout: 5), "找不到要编辑的行")
+    目标.tap()
+    sleep(2)
+    print("=== 编辑态层级 ===\n\(app.debugDescription)")
+    XCTAssertEqual(app.textFields.count, 1, "应该只有当前行是 TextField")
+
+    let 截图 = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    截图.name = "单行编辑"
+    截图.lifetime = .keepAlways
+    add(截图)
   }
 
   /// 上下滑动 + 长按拖动, 全程打印可访问性层级, 便于失败时定位。

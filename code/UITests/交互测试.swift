@@ -67,6 +67,30 @@ final class 交互测试: XCTestCase {
     add(截图)
   }
 
+  /// 右短滑 = 缩进一格; 左长滑 = 删除。
+  func test横向短滑缩进() {
+    _ = 进详情页()
+    let 行 = app.staticTexts["建个规则"].firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 5), "找不到要缩进的行")
+    let 前x = 行.frame.minX
+    行.swipeRight()
+    sleep(1)
+    let 后x = 行.frame.minX
+    print("右滑缩进: x \(前x) -> \(后x)")
+    XCTAssertGreaterThan(后x, 前x + 10, "右短滑应该增加缩进")
+  }
+
+  func test长左滑删除() {
+    _ = 进详情页()
+    let 行 = app.staticTexts.matching(
+      NSPredicate(format: "label BEGINSWITH %@", "摘要里面如果位置不够")
+    ).firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 5), "找不到要删除的行")
+    行.swipeLeft()
+    sleep(1)
+    XCTAssertFalse(行.exists, "长左滑应该删除这一行")
+  }
+
   /// 上下滑动 + 长按拖动, 全程打印可访问性层级, 便于失败时定位。
   func test拖动和滑动() {
     let 行 = 进详情页()

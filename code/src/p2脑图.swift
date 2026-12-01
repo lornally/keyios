@@ -33,6 +33,9 @@ struct 脑图V: View {
   @Environment(\.defaultMinListRowHeight) private var 默认行高
 
   // ── 拖动 ──
+  private let 短滑阈值: CGFloat = 30
+  private let 删除阈值: CGFloat = 120
+
   /// 拖动状态用引用类型: onDrag 写、DropDelegate 读, 不依赖两次刷新之间的同步。
   @State private var 拖动态 = 拖动状态()
 
@@ -92,56 +95,16 @@ struct 脑图V: View {
         }
       }
     }
-    // 编辑时收起控制条, 把屏幕让给键盘和正文
+    // 编辑时用键盘上方的一整行快捷栏; 平时是底部控制条
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      if !编辑中, 加载 == .完成 { 控制条 }
+      if 编辑行id != nil {
+        键盘快捷栏
+      } else if 加载 == .完成 {
+        控制条
+      }
     }
     .navigationTitle(日记名f.缩写(日记.文件名))
     .navigationBarTitleDisplayMode(.inline)
-    // 编辑态的操作全部走键盘快捷栏; 右上角不再放[编辑]
-    .toolbar {
-      if 编辑行id != nil {
-        ToolbarItemGroup(placement: .keyboard) {
-          Button("完成") { 完成编辑() }
-            .bold()
-
-          Button { 删除当前() } label: {
-            Image(systemName: "delete.left")
-          }
-          .accessibilityLabel("删除")
-
-          Button { 新建节点(儿子: true) } label: {
-            Image(systemName: "plus")
-          }
-          .accessibilityLabel("新建儿子")
-
-          Button { 新建节点(儿子: false) } label: {
-            Image(systemName: "equal")
-          }
-          .accessibilityLabel("新建弟弟")
-
-          Button { 移动当前(上: true) } label: {
-            Image(systemName: "chevron.up")
-          }
-          .accessibilityLabel("上移")
-
-          Button { 移动当前(上: false) } label: {
-            Image(systemName: "chevron.down")
-          }
-          .accessibilityLabel("下移")
-
-          Button { 缩进当前(增加: true) } label: {
-            Image(systemName: "increase.indent")
-          }
-          .accessibilityLabel("增加缩进")
-
-          Button { 缩进当前(增加: false) } label: {
-            Image(systemName: "decrease.indent")
-          }
-          .accessibilityLabel("减少缩进")
-        }
-      }
-    }
     // 列表页的系统底栏别跟到详情页来 (否则会多出一组 ···)
     //.toolbar(.hidden, for: .bottomBar)
     .task { await 装载() }
@@ -222,11 +185,13 @@ struct 脑图V: View {
             行体(行)
           } else {
             // 手势交给系统 .onDrag, 快速滑动就是滚动, 只有系统判断为拖动才起拖
-            行体(行).onDrag {
-              self.拖动态.id = 行.id
-              self.拖动态.拖动中 = true
-              return 拖放提供者(行.id)
-            }
+            行体(行)
+              .onDrag {
+                self.拖动态.id = 行.id
+                self.拖动态.拖动中 = true
+                return 拖放提供者(行.id)
+              }
+              .simultaneousGesture(横滑手势(行))
           }
         }
         // 左右沿用系统默认 16；上下清 0, 让行内容自己撑满默认行高,
@@ -235,6 +200,7 @@ struct 脑图V: View {
           EdgeInsets(
             top: 0, leading: Theme.间距.s16, bottom: 0, trailing: Theme.间距.s16)
         )
+        .offset(x: 拖动态.横滑id == 行.id ? 拖动态.横滑位移 : 0)
         // 记每行在屏幕上的框, drop 落在哪一行/哪条缝自己算
         .background {
           GeometryReader { geo in
@@ -262,16 +228,9 @@ struct 脑图V: View {
               .fill(Color(uiColor: .secondarySystemFill))
           }
         }
-        // 滑动删除: 系统手势/动画
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-          if !编辑中 {
-            Button(role: .destructive) {
-              withAnimation { self.删除节点(id: 行.id) }
-            } label: {
-              Label("删除", systemImage: "trash")
-            }
-            // 不被列表页继承来的 tint 影响, 固定用系统红
-            .tint(Color(uiColor: .systemRed))
+        .background {
+          if 拖动态.横滑id == 行.id, 拖动态.横滑位移 < -删除阈值 {
+            Color.red.opacity(0.18)
           }
         }
       }
@@ -398,6 +357,13 @@ struct 脑图V: View {
     if 行.节点.有子, 编辑行id != 行.id {
       Circle()
         .fill(Color(uiColor: .tertiarySystemFill))
+        .overlay {
+          if 折叠中.contains(行.id) {
+            Circle()
+              .fill(Color(uiColor: .secondaryLabel))
+              .frame(width: 6, height: 6)
+          }
+        }
         .frame(width: 20, height: 20)
         .frame(width: Theme.间距.s24, height: Theme.间距.s24)
         .contentShape(Rectangle())
@@ -601,6 +567,10 @@ struct 脑图V: View {
 
   private func 缩进当前(增加: Bool) {
     guard let id = 编辑行id else { return }
+    缩进行(id: id, 增加: 增加)
+  }
+
+  private func 缩进行(id: String, 增加: Bool) {
     var 新树 = 树
     if 增加 {
       guard let 前id = 前一兄弟(树, id: id), let 节点 = 取出(&新树, id: id) else { return }
@@ -610,6 +580,40 @@ struct 脑图V: View {
       guard 插成兄弟(&新树, 目标id: 父id, 节点: 节点, 后面: true) else { return }
     }
     树 = 新树
+  }
+
+  /// 左右短滑 = 缩进/反缩进; 长向左滑 = 删除。只认主轴, 过斜不响应。
+  private func 横滑手势(_ 行: 行项) -> some Gesture {
+    DragGesture(minimumDistance: 12)
+      .onChanged { 值 in
+        guard !拖动态.拖动中 else { 清横滑(); return }
+        let 移 = 值.translation
+        guard abs(移.width) > abs(移.height) * 1.2, abs(移.width) > 8 else {
+          清横滑()
+          return
+        }
+        拖动态.横滑id = 行.id
+        拖动态.横滑位移 = max(-160, min(移.width, 160))
+      }
+      .onEnded { 值 in
+        guard 拖动态.横滑id == 行.id, !拖动态.拖动中 else { 清横滑(); return }
+        let 移 = 值.translation
+        guard abs(移.width) > abs(移.height) * 1.2 else { 清横滑(); return }
+        let id = 行.id
+        if 移.width < -删除阈值 {
+          withAnimation { 删除节点(id: id) }
+        } else if 移.width < -短滑阈值 {
+          withAnimation { 缩进行(id: id, 增加: false) }
+        } else if 移.width > 短滑阈值 {
+          withAnimation { 缩进行(id: id, 增加: true) }
+        }
+        清横滑()
+      }
+  }
+
+  private func 清横滑() {
+    拖动态.横滑id = nil
+    拖动态.横滑位移 = 0
   }
 
   private func 当前时间() -> String {
@@ -895,6 +899,45 @@ struct 脑图V: View {
     }
   }
 
+  // MARK: - 键盘快捷栏
+
+  /// 编辑态: 键盘正上方一整行, 所有操作一次露出, 不靠系统 ···
+  private var 键盘快捷栏: some View {
+    HStack(spacing: 0) {
+      快捷按钮("delete.left", "删除") { 删除当前() }
+      快捷按钮("plus", "新建儿子") { 新建节点(儿子: true) }
+      快捷按钮("equal", "新建弟弟") { 新建节点(儿子: false) }
+      快捷按钮("chevron.up", "上移") { 移动当前(上: true) }
+      快捷按钮("chevron.down", "下移") { 移动当前(上: false) }
+      快捷按钮("increase.indent", "增加缩进") { 缩进当前(增加: true) }
+      快捷按钮("decrease.indent", "减少缩进") { 缩进当前(增加: false) }
+
+      Button("完成") { 完成编辑() }
+        .font(.body.weight(.semibold))
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, Theme.间距.s12)
+        .frame(minHeight: 44)
+    }
+    .frame(height: 46)
+    .background(.bar)
+    .overlay(alignment: .top) {
+      Rectangle()
+        .fill(Color(uiColor: .separator))
+        .frame(height: 0.5)
+    }
+  }
+
+  private func 快捷按钮(_ 图: String, _ 名: String, _ 动: @escaping () -> Void) -> some View {
+    Button(action: 动) {
+      Image(systemName: 图)
+        .font(.system(size: 17, weight: .medium))
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    .accessibilityLabel(名)
+  }
+
   // MARK: - 底部控制条
 
   private var 控制条: some View {
@@ -1014,6 +1057,9 @@ private final class 拖动状态 {
   var 滚动偏移: CGFloat = 0
   /// 每行测量时的全局框 + 当时的滚动偏移
   var 行框们: [String: 行框] = [:]
+  /// 正在横滑的行 + 位移
+  var 横滑id: String?
+  var 横滑位移: CGFloat = 0
 }
 
 private struct 列表拖放: DropDelegate {

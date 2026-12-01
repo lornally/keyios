@@ -19,6 +19,13 @@ buildServer.json
 # 截图 (make.sh 输出, 只是用来看效果的)
 shots/
 
+# 签名材料: 永远不进仓库 (p12 含私钥 = 开发者身份; p8 = App Store Connect 钥匙)
+*.p12
+*.pfx
+*.p8
+*.mobileprovision
+*.provisionprofile
+
 # macOS
 .DS_Store
 

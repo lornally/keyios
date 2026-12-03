@@ -37,6 +37,10 @@ enum 日记读取 {
     /// 模拟器会注入 SIMULATOR_HOST_HOME=/Users/xxx (实测);
     /// getpwuid 在模拟器里返回 nil, 不能用。
     private static func 宿主目录() -> URL? {
+      // UI 测试用: 给一个临时目录, 别碰真实的 iCloud 日记。
+      if let 测试 = ProcessInfo.processInfo.environment["KEYIOS_DIARY_DIR"] {
+        return URL(fileURLWithPath: 测试)
+      }
       guard let 家 = ProcessInfo.processInfo.environment["SIMULATOR_HOST_HOME"] else {
         return nil
       }

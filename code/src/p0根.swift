@@ -29,7 +29,7 @@ struct 根V: View {
       Theme.background.ignoresSafeArea()
 
       if !表.isEmpty {
-        列表v(日记表: 表)
+        列表v(日记表: 表, 重读: { await 装载() })
       } else if let 出错 {
         ContentUnavailableView(
           "读不到日记",

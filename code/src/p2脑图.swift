@@ -26,8 +26,15 @@ struct 脑图V: View {
   @State private var 编辑行id: String?
   private var 编辑中: Bool { 编辑行id != nil }
   @State private var 待聚焦: String?
-  /// 进编辑态时各节点的正文: 提交时如果被清空, 用它还原
-  @State private var 编辑快照: [String: String] = [:]
+  /// 当前磁盘上的原文 (规范化换行后); 所有写回都从它出发。
+  @State private var 原文本 = ""
+  @State private var 文件url: URL?
+  /// 编辑框里的原文 (不含行首缩进和 ●)
+  @State private var 编辑原文 = ""
+  @State private var 编辑前原文 = ""
+  @State private var 编辑源行: Int?
+  @State private var 编辑多行 = false
+  @State private var 保存出错: String?
   @FocusState private var 焦点: String?
   @Environment(\.displayScale) private var 显示倍率
   @Environment(\.defaultMinListRowHeight) private var 默认行高
@@ -105,6 +112,16 @@ struct 脑图V: View {
     // 列表页的系统底栏别跟到详情页来 (否则会多出一组 ···)
     //.toolbar(.hidden, for: .bottomBar)
     .task { await 装载() }
+    .alert(
+      "写回失败",
+      isPresented: Binding(
+        get: { 保存出错 != nil },
+        set: { if !$0 { 保存出错 = nil } })
+    ) {
+      Button("好", role: .cancel) {}
+    } message: {
+      Text(保存出错 ?? "")
+    }
   }
 
   // MARK: - 展平: 折叠状态 + 层级 + 丛色
@@ -410,7 +427,8 @@ struct 脑图V: View {
       编辑内容(行)
     } else {
       显示内容(行)
-        // 中央文字区单击 -> 这一行进入编辑
+        // 整行可点 (短行右边的空白也算), 单击进入编辑
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture { 开始编辑(行.id) }
     }
@@ -445,34 +463,34 @@ struct 脑图V: View {
     }
   }
 
+  @ViewBuilder
   private func 编辑内容(_ 行: 行项) -> some View {
-    let 顶层 = 行.层 == 0
-    return HStack(alignment: .firstTextBaseline, spacing: 0) {
-      if let 时间 = 行.节点.时间 {
-        Text(时间 + "  ")
-          .font(.footnote)  // 13pt
-          .monospacedDigit()
-          .foregroundStyle(时间颜色(行))
-      }
-      TextField("", text: 正文绑定(行.id))
+    let 字体: Font = 行.层 == 0 ? .headline : .body
+    // 编辑的是原文: 时间、框词、图标都在里面, 和展示态分开。
+    if 编辑多行 {
+      TextEditor(text: $编辑原文)
+        .font(字体)
+        .foregroundStyle(正文颜色(行))
+        .scrollContentBackground(.hidden)
+        .focused($焦点, equals: 行.id)
+        .frame(minHeight: 72, maxHeight: 220)
+        .onAppear { 聚焦(行.id) }
+    } else {
+      TextField("", text: $编辑原文)
         .textFieldStyle(.plain)
-        .font(顶层 ? .headline : .body)  // 和显示态一致
+        .font(字体)
         .foregroundStyle(正文颜色(行))
         .focused($焦点, equals: 行.id)
         // C1: 回车 = 新建弟弟
         .onSubmit { 新建节点(儿子: false) }
-        .onAppear {
-          guard 待聚焦 == 行.id else { return }
-          待聚焦 = nil
-          DispatchQueue.main.async { 焦点 = 行.id }
-        }
-      // 编辑态: 修饰符显示原文, 不显示图标徽章
-      if let 图标 = 行.节点.图标 {
-        Text(" " + 图标)
-          .font(.footnote)
-          .foregroundStyle(时间颜色(行))
-      }
+        .onAppear { 聚焦(行.id) }
     }
+  }
+
+  private func 聚焦(_ id: String) {
+    guard 待聚焦 == id else { return }
+    待聚焦 = nil
+    DispatchQueue.main.async { 焦点 = id }
   }
 
   private func 图标徽(_ 文本: String, 色: Color) -> some View {
@@ -522,48 +540,72 @@ struct 脑图V: View {
 
   private func 切换折叠(_ 节点: 脑图节点) {
     guard 节点.有子, 节点.id != 编辑行id else { return }
-    if 折叠中.contains(节点.id) {
-      折叠中.remove(节点.id)
-    } else {
-      折叠中.insert(节点.id)
-    }
-    if 待聚焦 == 节点.id { 待聚焦 = nil }
+    guard 准备结构操作(), let 现 = 找节点(树, id: 节点.id), let 行 = 现.源行,
+      let 新文本 = dog写回.切折叠(原文本, 行: 行)
+    else { return }
+    _ = 写入(新文本)
   }
 
   private func 开始编辑(_ 节点id: String) {
-    if 编辑快照.isEmpty {
-      编辑快照 = 全部正文(树)
-    }
+    if 编辑行id != nil, !完成编辑() { return }
+    guard let 节点 = 找节点(树, id: 节点id) else { return }
+    编辑前原文 = 节点.原文 ?? 节点.正文
+    编辑原文 = 编辑前原文
+    编辑源行 = 节点.源行
+    编辑多行 = 编辑原文.contains("\n")
     待聚焦 = 节点id
     编辑行id = 节点id
   }
 
-  private func 完成编辑() {
+  /// 提交当前编辑: 改原文行, 写盘, 重解析。返回 false = 写盘失败, 保持编辑态。
+  @discardableResult
+  private func 完成编辑() -> Bool {
+    guard 编辑行id != nil else { return true }
+    // 清空或没改: 直接退出, 不写盘。
+    if 编辑原文.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || 编辑原文 == 编辑前原文
+    {
+      清编辑态()
+      return true
+    }
+    guard let 行 = 编辑源行 else {
+      // 空日记: 还没有任何原文行, 把这段存成第一行。
+      guard let 结果 = dog写回.插入首行(原文本, 内容: 编辑原文) else {
+        保存出错 = "插不进第一行。"
+        return false
+      }
+      guard 写入(结果.文本, 聚焦行: 结果.行, 进入编辑: false) else { return false }
+      清编辑态()
+      return true
+    }
+    guard let 新文本 = dog写回.改内容(原文本, 行: 行, 新内容: 编辑原文) else {
+      保存出错 = "这一行改不了。"
+      return false
+    }
+    guard 写入(新文本) else { return false }
+    清编辑态()
+    return true
+  }
+
+  private func 清编辑态() {
     焦点 = nil
-    整理正文(&树)
     待聚焦 = nil
     编辑行id = nil
-    编辑快照 = [:]
+    编辑原文 = ""
+    编辑前原文 = ""
+    编辑源行 = nil
+    编辑多行 = false
   }
 
   // MARK: - 编辑态键盘操作
 
   private func 新建节点(儿子: Bool) {
     guard let 当前id = 编辑行id else { return }
-    let 新 = 脑图节点(id: UUID().uuidString, 时间: 当前时间(), 正文: "")
-    var 新树 = 树
-    var 成功 = false
-    if 儿子 {
-      成功 = 插成儿子(&新树, 目标id: 当前id, 节点: 新)
-      折叠中.remove(当前id)
-    } else {
-      成功 = 插成兄弟(&新树, 目标id: 当前id, 节点: 新, 后面: true)
-    }
-    guard 成功 else { return }
-    树 = 新树
-    焦点 = nil
-    待聚焦 = 新.id
-    编辑行id = 新.id
+    guard 准备结构操作(), let 现 = 找节点(树, id: 当前id), let 行 = 现.源行,
+      let 结果 = dog写回.插入(
+        原文本, 目标行: 行, 当儿子: 儿子, 内容: 当前时间())
+    else { return }
+    _ = 写入(结果.文本, 聚焦行: 结果.行, 进入编辑: true)
   }
 
   private func 缩进当前(增加: Bool) {
@@ -572,15 +614,10 @@ struct 脑图V: View {
   }
 
   private func 缩进行(id: String, 增加: Bool) {
-    var 新树 = 树
-    if 增加 {
-      guard let 前id = 前一兄弟(树, id: id), let 节点 = 取出(&新树, id: id) else { return }
-      guard 插成儿子(&新树, 目标id: 前id, 节点: 节点) else { return }
-    } else {
-      guard let 父id = 父id(树, id: id), let 节点 = 取出(&新树, id: id) else { return }
-      guard 插成兄弟(&新树, 目标id: 父id, 节点: 节点, 后面: true) else { return }
-    }
-    树 = 新树
+    guard 准备结构操作(), let 现 = 找节点(树, id: id), let 行 = 现.源行,
+      let 新文本 = dog写回.缩进(原文本, 行: 行, 增加: 增加)
+    else { return }
+    _ = 写入(新文本)
   }
 
   private func 当前时间() -> String {
@@ -589,126 +626,70 @@ struct 脑图V: View {
     return 格式.string(from: Date())
   }
 
-  private func 前一兄弟(_ 列表: [脑图节点], id: String) -> String? {
-    if let i = 列表.firstIndex(where: { $0.id == id }) {
-      return i > 0 ? 列表[i - 1].id : nil
-    }
+  /// 结构操作前先把正在编辑的行落盘; 写失败就不做结构操作。
+  private func 准备结构操作() -> Bool {
+    编辑行id == nil ? true : 完成编辑()
+  }
+
+  /// 按源行在树里找节点 (写回后重解析, 用行号认回新节点)。
+  private func 按源行找(_ 源行: Int, 在 列表: [脑图节点]) -> 脑图节点? {
     for 节点 in 列表 {
-      if let 找 = 前一兄弟(节点.子, id: id) { return 找 }
+      if 节点.源行 == 源行 { return 节点 }
+      if let 找 = 按源行找(源行, 在: 节点.子) { return 找 }
     }
     return nil
   }
 
-  private func 父id(_ 列表: [脑图节点], id: String, 父: String? = nil) -> String? {
-    if 列表.contains(where: { $0.id == id }) { return 父 }
-    for 节点 in 列表 {
-      if let 找 = 父id(节点.子, id: id, 父: 节点.id) { return 找 }
-    }
-    return nil
+  private func 所有节点(_ 列表: [脑图节点]) -> [脑图节点] {
+    列表 + 列表.flatMap { 所有节点($0.子) }
   }
 
-  /// 落盘前的那点整理搬到提交时: 去首尾空白; 清空了的还原成编辑前
-  private func 整理正文(_ 列表: inout [脑图节点]) {
-    for i in 列表.indices {
-      let 新 = 列表[i].正文.trimmingCharacters(in: .whitespacesAndNewlines)
-      if 新.isEmpty {
-        列表[i].正文 = 编辑快照[列表[i].id] ?? 列表[i].正文
-      } else {
-        列表[i].正文 = 新
-      }
-      整理正文(&列表[i].子)
+  /// 写盘 -> 重解析 -> 换树。成功返回 true; 失败保持原样并弹错。
+  @discardableResult
+  private func 写入(_ 新文本: String, 聚焦行: Int? = nil, 进入编辑: Bool = false)
+    -> Bool
+  {
+    guard let 文件url else {
+      保存出错 = "找不到日记文件。"
+      return false
     }
+    do {
+      try dog写回.写(新文本, 到: 文件url)
+    } catch {
+      保存出错 = "写盘失败: \(error.localizedDescription)"
+      return false
+    }
+    let 结果 = dog解析.解析(新文本)
+    应用(结果)
+    guard let 聚焦行, let 新 = 按源行找(聚焦行, 在: 结果.树) else { return true }
+    待聚焦 = 新.id
+    if 进入编辑 {
+      编辑行id = 新.id
+      编辑前原文 = 新.原文 ?? 新.正文
+      编辑原文 = 编辑前原文
+      编辑源行 = 新.源行
+      编辑多行 = 编辑原文.contains("\n")
+    }
+    return true
   }
 
-  private func 全部正文(_ 列表: [脑图节点]) -> [String: String] {
-    var 结果: [String: String] = [:]
-    func 收(_ 列: [脑图节点]) {
-      for 节点 in 列 {
-        结果[节点.id] = 节点.正文
-        收(节点.子)
-      }
-    }
-    收(列表)
-    return 结果
-  }
-
-  private func 正文绑定(_ id: String) -> Binding<String> {
-    Binding(
-      get: { 取正文(id, 在: 树) ?? "" },
-      set: { 新 in 设正文(id, 新, 在: &树) })
-  }
-
-  private func 取正文(_ id: String, 在 列表: [脑图节点]) -> String? {
-    for 节点 in 列表 {
-      if 节点.id == id { return 节点.正文 }
-      if let 找 = 取正文(id, 在: 节点.子) { return 找 }
-    }
-    return nil
-  }
-
-  private func 设正文(_ id: String, _ 新: String, 在 列表: inout [脑图节点]) {
-    for i in 列表.indices {
-      if 列表[i].id == id {
-        列表[i].正文 = 新
-        return
-      }
-      设正文(id, 新, 在: &列表[i].子)
-    }
-  }
-
-  private func 全部收起() {
-    var 集: Set<String> = []
-    func 收(_ 列: [脑图节点]) {
-      for 节点 in 列 where 节点.有子 {
-        集.insert(节点.id)
-        收(节点.子)
-      }
-    }
-    收(树)
-    折叠中 = 集
+  private func 全部折叠(_ 折叠: Bool) {
+    guard 准备结构操作() else { return }
+    let 行们 = 所有节点(树)
+      .filter { !折叠 || $0.有子 }
+      .compactMap(\.源行)
+    guard let 新文本 = dog写回.设折叠(原文本, 行们: 行们, 折叠: 折叠) else { return }
+    _ = 写入(新文本)
   }
 
   // MARK: - 删除 / 拖动
 
-  /// 滑动删除。折叠的节点删整枝；展开的只删本行，儿子给上一行（哥哥/父亲）。
+  /// 滑动删除。折叠的节点删整枝；展开的只删本行，儿子自动接到上一行。
   private func 删除节点(id: String) {
-    var 新树 = 树
-    if 删(&新树, id: id) { 树 = 新树 }
-    if 焦点 == id { 焦点 = nil }
-    if 待聚焦 == id { 待聚焦 = nil }
-  }
-
-  @discardableResult
-  private func 删(_ 列表: inout [脑图节点], id: String) -> Bool {
-    if let i = 列表.firstIndex(where: { $0.id == id }) {
-      let 节点 = 列表[i]
-      if 折叠中.contains(id) {
-        清掉折叠(节点)
-        列表.remove(at: i)
-      } else {
-        let 子 = 节点.子
-        列表.remove(at: i)
-        折叠中.remove(id)
-        if !子.isEmpty {
-          if i > 0 {
-            列表[i - 1].子.append(contentsOf: 子)
-            折叠中.remove(列表[i - 1].id)  // 上一行原本折叠的话, 展开才能看到新儿子
-          } else {
-            列表.insert(contentsOf: 子, at: i)
-          }
-        }
-      }
-      return true
-    }
-    for j in 列表.indices {
-      if 删(&列表[j].子, id: id) { return true }
-    }
-    return false
-  }
-
-  private func 清掉折叠(_ 节点: 脑图节点) {
-    折叠中.remove(节点.id)
-    for 子 in 节点.子 { 清掉折叠(子) }
+    guard 准备结构操作(), let 现 = 找节点(树, id: id), let 行 = 现.源行,
+      let 新文本 = dog写回.删除(原文本, 行: 行, 折叠: 折叠中.contains(id))
+    else { return }
+    _ = 写入(新文本)
   }
 
   private func 拖放提供者(_ id: String) -> NSItemProvider {
@@ -733,32 +714,26 @@ struct 脑图V: View {
   }
 
   private func 放到(到 位置: 拖放位置) {
-    guard let 拖动id = 拖动态.id else { return }
-    let 目标id = 位置.目标id
-    let 有目标 = 找节点(树, id: 目标id) != nil
-    guard 有目标 else { return }
-
-    withAnimation {
-      // 先在局部副本上改, 最后整体赋值: 保证 @State 的 setter 被调用,
-      // 树的变化才会驱动 List 重排。
-      var 新树 = 树
-      guard let 节点 = 取出(&新树, id: 拖动id) else {
-        return
-      }
-      switch 位置 {
-      case .儿子:
-        _ = 插成儿子(&新树, 目标id: 目标id, 节点: 节点)
-        折叠中.remove(目标id)  // 目标折叠的话, 展开才能看到新儿子
-      case .前:
-        _ = 插成兄弟(&新树, 目标id: 目标id, 节点: 节点, 后面: false)
-      case .后:
-        _ = 插成兄弟(&新树, 目标id: 目标id, 节点: 节点, 后面: true)
-      }
-      树 = 新树
+    defer {
+      self.拖动态.id = nil
+      拖动态.提示 = nil
+      拖动态.拖动中 = false
     }
-    self.拖动态.id = nil
-    拖动态.提示 = nil
-    拖动态.拖动中 = false
+    guard let 拖动id = 拖动态.id else { return }
+    guard 准备结构操作(),
+      let 源 = 找节点(树, id: 拖动id), let 源行 = 源.源行,
+      let 目标 = 找节点(树, id: 位置.目标id), let 目标行 = 目标.源行
+    else { return }
+
+    let 位: dog写回.位置
+    switch 位置 {
+    case .儿子: 位 = .儿子
+    case .前: 位 = .前
+    case .后: 位 = .后
+    }
+    guard let 结果 = dog写回.移动(原文本, 从: 源行, 到目标: 目标行, 位置: 位)
+    else { return }
+    withAnimation { _ = 写入(结果.文本) }
   }
 
   private func 找节点(_ 列表: [脑图节点], id: String) -> 脑图节点? {
@@ -773,61 +748,25 @@ struct 脑图V: View {
     节点.id == id || 节点.子.contains { 含($0, id: id) }
   }
 
-  @discardableResult
-  private func 取出(_ 列表: inout [脑图节点], id: String) -> 脑图节点? {
-    if let i = 列表.firstIndex(where: { $0.id == id }) {
-      return 列表.remove(at: i)
-    }
-    for j in 列表.indices {
-      if let 节点 = 取出(&列表[j].子, id: id) { return 节点 }
-    }
-    return nil
-  }
-
-  @discardableResult
-  private func 插成儿子(_ 列表: inout [脑图节点], 目标id: String, 节点: 脑图节点) -> Bool {
-    for i in 列表.indices {
-      if 列表[i].id == 目标id {
-        列表[i].子.insert(节点, at: 0)
-        return true
-      }
-      if 插成儿子(&列表[i].子, 目标id: 目标id, 节点: 节点) { return true }
-    }
-    return false
-  }
-
-  @discardableResult
-  private func 插成兄弟(
-    _ 列表: inout [脑图节点], 目标id: String, 节点: 脑图节点, 后面: Bool
-  ) -> Bool {
-    if let i = 列表.firstIndex(where: { $0.id == 目标id }) {
-      列表.insert(节点, at: 后面 ? i + 1 : i)
-      return true
-    }
-    for j in 列表.indices {
-      if 插成兄弟(&列表[j].子, 目标id: 目标id, 节点: 节点, 后面: 后面) { return true }
-    }
-    return false
-  }
-
   // MARK: - 从磁盘装载
 
   /// 目录探测和读文件都可能等 iCloud, 整体扔到后台线程 (和 根V 同一套路).
   private func 装载() async {
     let 名 = 日记.文件名
     let 结果 = await Task.detached(priority: .userInitiated) {
-      () -> (值: dog解析.结果?, 错: String?) in
+      () -> (值: dog解析.结果?, 错: String?, 文件: URL?) in
       guard let 目录 = 日记读取.目录() else {
-        return (nil, "找不到 iCloud 日记目录。\n真机要先登录 iCloud 并打开 iCloud Drive。")
+        return (nil, "找不到 iCloud 日记目录。\n真机要先登录 iCloud 并打开 iCloud Drive。", nil)
       }
       let 文件 = 目录.appendingPathComponent(名 + ".dog")
       guard let 文本 = try? String(contentsOf: 文件, encoding: .utf8) else {
-        return (nil, "读不到 \(文件.lastPathComponent)。\n可能还没从 iCloud 下载下来。")
+        return (nil, "读不到 \(文件.lastPathComponent)。\n可能还没从 iCloud 下载下来。", 文件)
       }
-      return (dog解析.解析(文本), nil)
+      return (dog解析.解析(文本), nil, 文件)
     }.value
 
     if let 值 = 结果.值 {
+      文件url = 结果.文件
       应用(值)
       加载 = .完成
     } else {
@@ -838,11 +777,12 @@ struct 脑图V: View {
   /// 把解析结果铺到界面上
   private func 应用(_ 值: dog解析.结果) {
     焦点 = nil
+    原文本 = 值.原文
     树 = 值.树
     折叠中 = 值.折叠
     待聚焦 = nil
     编辑行id = nil
-    编辑快照 = [:]
+    清编辑态()
 
     // 空日记: 直接摆一个空节点, 进编辑态
     if 树.isEmpty {
@@ -918,14 +858,14 @@ struct 脑图V: View {
       .buttonStyle(.plain)
 
       Button {
-        全部收起()
+        全部折叠(true)
       } label: {
         小胶囊("收起", 选中: false)
       }
       .buttonStyle(.plain)
 
       Button {
-        折叠中 = []
+        全部折叠(false)
       } label: {
         小胶囊("展开", 选中: false)
       }

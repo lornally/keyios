@@ -17,6 +17,9 @@ struct 列表v: View {
   /// 字典本身**无序**，列表要的顺序在下面现排。
   /// 由 根V 从 iCloud 目录读出来传进来；#Preview 里传的是 t1 的假数据。
   let 日记表: [String: 日记]
+  /// 从详情页返回时重读一遍 (那边可能刚写回)
+  var 重读: () async -> Void = {}
+  @State private var 出现过 = false
 
   // ── 状态 ──
   // `@State` = "这个值会变，变了就重画界面"。
@@ -128,6 +131,10 @@ struct 列表v: View {
       }
       // 底栏按钮的白色在 p1_底部按钮.swift 的 BarButton 里各自 tint。
       // 不要在这里给整页 tint：环境色会漏到详情页的系统控件（滑动删除等）。
+      // 从详情页回来时重读, 列表摘要才是刚写回的样子。
+      .onAppear {
+        if 出现过 { Task { await 重读() } } else { 出现过 = true }
+      }
     }
   }
 

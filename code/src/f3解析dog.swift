@@ -18,6 +18,8 @@ enum dog解析 {
     var 树: [脑图节点]
     /// 文件里行首带 ● 的节点 id —— 打开时默认折叠
     var 折叠: Set<String>
+    /// 规范化后的原文 (换行统一成 \n, 去 BOM)。写回按它的行号改。
+    var 原文: String
   }
 
   /// 文本 → 树. 左右子树按显示顺序接成一条 (详情页是顺序列表).
@@ -28,15 +30,21 @@ enum dog解析 {
     if 文本.hasPrefix("\u{FEFF}") { 文本.removeFirst() }  // UTF-8 BOM
 
     // 顺序不能反: 先摘块, 再切区 —— 块内容里可能有区标记.
-    let (摘后, 块) = 摘块(文本)
+    let (摘后, 块, 行块) = 摘块(文本)
     let 正文 = 去掉尾部区(摘后)
-    let (左, 右) = 拆昭(正文)
+    let (左, 右原) = 拆昭(正文)
+
+    // 昭标记占一整行: 右子树原文以换行符开头, 去掉它, 行号才对得上。
+    let 右 = 右原.hasPrefix("\n") ? String(右原.dropFirst()) : 右原
+    let 右起始 = 左.reduce(0) { $1 == "\n" ? $0 + 1 : $0 } + 1
 
     var 序号 = 0
     var 折叠: Set<String> = []
-    let 左树 = 子树(左, 块: 块, 序号: &序号, 折叠: &折叠)
-    let 右树 = 子树(右, 块: 块, 序号: &序号, 折叠: &折叠)
-    return 结果(树: 左树 + 右树, 折叠: 折叠)
+    let 左树 = 子树(
+      左, 块: 块, 行块: 行块, 起始行: 0, 序号: &序号, 折叠: &折叠)
+    let 右树 = 子树(
+      右, 块: 块, 行块: 行块, 起始行: 右起始, 序号: &序号, 折叠: &折叠)
+    return 结果(树: 左树 + 右树, 折叠: 折叠, 原文: 文本)
   }
 
   // MARK: - 包装块 [[[ ... ]]]: 先整块摘走, 后面的切分就看不到块内容
@@ -52,11 +60,20 @@ enum dog解析 {
     return 数
   }
 
+  /// 写回时用同一个规则判断开括号行。
+  static func 开块数(_ 行: String) -> Int? { 开块(行) }
+
   /// 全篇摘块: 每个块换成占位符 (缩进/● 留在占位符前面), 内容按占位符记进字典.
   /// 没闭合的块当普通行, 不吞后面的行 (手写文件可能这样).
-  private static func 摘块(_ 文本: String) -> (String, [String: String]) {
+  ///
+  /// 摘完的行数和原文保持一致 (块内行和闭括号行换成空行), 这样输出行号
+  /// 就是原文行号; 行块 记 行号 -> 占位符, 子树靠它认出块节点.
+  private static func 摘块(
+    _ 文本: String
+  ) -> (String, [String: String], [Int: String]) {
     let 行们 = 文本.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     var 块: [String: String] = [:]
+    var 行块: [Int: String] = [:]
     var 出: [String] = []
     var i = 0
 
@@ -81,9 +98,11 @@ enum dog解析 {
       块[占] = 行们[(i + 1)..<j].joined(separator: "\n")
       let 头 = 行[..<行.firstIndex(of: "[")!]
       出.append(String(头) + 占)
+      行块[i] = 占
+      出.append(contentsOf: Array(repeating: "", count: j - i))
       i = j + 1
     }
-    return (出.joined(separator: "\n"), 块)
+    return (出.joined(separator: "\n"), 块, 行块)
   }
 
   /// 占位符 → 块内容. 每个占位符全篇只出现一次.
@@ -151,8 +170,8 @@ enum dog解析 {
 
   /// 一段 (左或右) 文本 → 顶层节点数组. 父栈: 每层最近一个节点在 节点们 里的下标.
   private static func 子树(
-    _ 文本: String, 块: [String: String],
-    序号: inout Int, 折叠: inout Set<String>
+    _ 文本: String, 块: [String: String], 行块: [Int: String],
+    起始行: Int, 序号: inout Int, 折叠: inout Set<String>
   ) -> [脑图节点] {
     let 行们 = 文本.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     let 级们 = 层级(行们)
@@ -161,7 +180,7 @@ enum dog解析 {
     var 父们: [Int?] = []
     var 父栈: [Int] = []
 
-    for (行, 级) in zip(行们, 级们) {
+    for (i, (行, 级)) in zip(行们, 级们).enumerated() {
       var 正 = Substring(行)
       while 正.first == " " || 正.first == "\t" { 正 = 正.dropFirst() }
       if 正.isEmpty { continue }
@@ -169,6 +188,9 @@ enum dog解析 {
       let 折叠标 = 正.first == "●"
       if 折叠标 { 正 = 正.dropFirst() }
 
+      let 源行 = 起始行 + i
+      // 块节点: 这一行是占位符, 原文取块内容; 普通节点: 原文是去掉缩进/● 的行.
+      let 原文 = 行块[源行].flatMap { 块[$0] } ?? String(正)
       let (时间, 图标, 正文) = 拆两端(填块(String(正), 块))
 
       let id = "n\(序号)"
@@ -176,7 +198,10 @@ enum dog解析 {
       if 折叠标 { 折叠.insert(id) }
 
       let 父: Int? = 级 == 0 ? nil : (级 - 1 < 父栈.count ? 父栈[级 - 1] : nil)
-      节点们.append(脑图节点(id: id, 时间: 时间, 正文: 正文, 图标: 图标))
+      节点们.append(
+        脑图节点(
+          id: id, 时间: 时间, 正文: 正文, 图标: 图标,
+          源行: 源行, 原文: 原文))
       父们.append(父)
       if 级 < 父栈.count { 父栈.removeSubrange(级...) }
       父栈.append(节点们.count - 1)

@@ -24,17 +24,37 @@ import XCTest
 final class 交互测试: XCTestCase {
 
   private var app: XCUIApplication!
+  private var 目录: URL!
 
   override func setUp() async throws {
     continueAfterFailure = false
+    // 用临时目录, 别让手势测试改到真实 iCloud 日记。
+    let 家 = ProcessInfo.processInfo.environment["SIMULATOR_HOST_HOME"]
+      ?? NSHomeDirectory()
+    目录 = URL(fileURLWithPath: 家)
+      .appendingPathComponent("tmp/keyios-交互-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: 目录, withIntermediateDirectories: true)
+    try """
+      10:12 要做的事情
+        上一行
+        建个规则
+        摘要里面如果位置不够
+        首页列表信息精简
+      """.write(
+        to: 目录.appendingPathComponent("交互测试.dog"), atomically: true, encoding: .utf8)
+
     app = XCUIApplication()
+    app.launchEnvironment["KEYIOS_DIARY_DIR"] = 目录.path
     app.launch()
   }
 
-  /// 进详情页: 等列表出来 -> 点 11-30 那篇日记 -> 等详情页的导航栏出现。
-  /// 不点第一行: 首页第一行永远是"今天"的新日记, 内容不固定, 测试要认一篇固定的。
-  /// 11-30 这篇的摘要里有"要做的事情", 用它定位。
-  /// 注意不能点 cells.firstMatch: 那是分组标题("本周")的 cell, 点不动。
+  override func tearDown() async throws {
+    app?.terminate()
+    if let 目录 { try? FileManager.default.removeItem(at: 目录) }
+  }
+
+  /// 进详情页: 等列表出来 -> 点摘要含"要做的事情"的那篇 -> 等导航栏。
+  /// 注意不能点 cells.firstMatch: 那是分组标题的 cell, 点不动。
   /// 日记行的 cell 里包着一个按钮, 所以用 cells.buttons 定位。
   private func 进详情页() -> XCUIElementQuery {
     let 目标行 = app.cells.buttons.matching(
@@ -71,20 +91,20 @@ final class 交互测试: XCTestCase {
     add(截图)
   }
 
-  /// 右滑滑出系统按钮, 点[增加缩进] = 缩进一格。
+  /// 右滑滑出系统按钮, 点[增加缩进] = 缩进一格 (缩进写回文件)。
   func test右滑缩进() {
     _ = 进详情页()
     let 行 = app.staticTexts["建个规则"].firstMatch
     XCTAssertTrue(行.waitForExistence(timeout: 5), "找不到要缩进的行")
-    let 前x = 行.frame.minX
     行.swipeRight()
     let 按钮 = app.buttons["增加缩进"].firstMatch
     XCTAssertTrue(按钮.waitForExistence(timeout: 3), "右滑没有滑出[增加缩进]")
     按钮.tap()
     sleep(1)
-    let 后x = 行.frame.minX
-    print("右滑缩进: x \(前x) -> \(后x)")
-    XCTAssertGreaterThan(后x, 前x + 10, "点[增加缩进]应该缩进一格")
+    let 文件 = 目录.appendingPathComponent("交互测试.dog")
+    let 文本 = (try? String(contentsOf: 文件, encoding: .utf8)) ?? ""
+    print("=== 文件 ===\n\(文本)")
+    XCTAssertTrue(文本.contains("\n    建个规则"), "缩进没写回")
   }
 
   /// 左滑滑出系统按钮, 点[删除] = 删除这一行。

@@ -94,6 +94,7 @@ struct 根V: View {
     }.value
 
     if 结果.isEmpty {
+      表 = [:]  // 文件删光了: 别留旧行
       出错 = "\(目录.path)\n里没有 .dog 文件"
     } else {
       出错 = nil

@@ -29,8 +29,9 @@ struct 列表v: View {
   @State private var searchText = ""  // 搜索框里打的字
   @State private var isSearching = false  // 搜索开着吗？(点底部放大镜时置 true)
   @State private var 路径 = NavigationPath()
-  @State private var 新建出错: String?
+  @State private var 出错: 提示?
   @State private var 新建中 = false
+  @State private var 待删: 日记?
 
   /// 分组用的日期: 文件名里的日期优先, 解不出来就用文件的修改时间。
   /// 文件名优先是因为"改过一次"不该让一篇 10 月的日记跳到今天。
@@ -133,14 +134,14 @@ struct 列表v: View {
         if 出现过 { Task { await 重读() } } else { 出现过 = true }
       }
       .alert(
-        "新建失败",
+        出错?.标题 ?? "出错了",
         isPresented: Binding(
-          get: { 新建出错 != nil },
-          set: { if !$0 { 新建出错 = nil } })
+          get: { 出错 != nil },
+          set: { if !$0 { 出错 = nil } })
       ) {
         Button("好", role: .cancel) {}
       } message: {
-        Text(新建出错 ?? "")
+        Text(出错?.说明 ?? "")
       }
     }
   }
@@ -158,9 +159,9 @@ struct 列表v: View {
             日记: 日记(文件名: 结果.文件名, 摘要: []),
             聚焦行: 结果.行))
       } catch let 错 as 新建便签.错误 {
-        新建出错 = 错.说明
+        出错 = 提示(标题: "新建失败", 说明: 错.说明)
       } catch {
-        新建出错 = error.localizedDescription
+        出错 = 提示(标题: "新建失败", 说明: error.localizedDescription)
       }
     }
   }
@@ -177,6 +178,14 @@ struct 列表v: View {
             NavigationLink(value: 打开目标(日记: d)) {
               单行V(日记: d)
             }
+            // 列表页删除整篇 .dog: 左滑出按钮, 再确认一次 (文件不可逆)。
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+              Button(role: .destructive) {
+                待删 = d
+              } label: {
+                Label("删除", systemImage: "trash")
+              }
+            }
             // 行底色、行内边距、行高、分隔线、行尾箭头全用系统默认（对齐备忘录）。
             // 以前是自己接手势、自己 .listRowInsets + 单行里的 13/14 + 自定义行底色。
           }
@@ -190,6 +199,32 @@ struct 列表v: View {
     }
     .listStyle(.insetGrouped)
     .listSectionSpacing(.compact)  // 系统给紧凑档, 不自己编数值
+    .alert(
+      "删除这篇日记？",
+      isPresented: Binding(
+        get: { 待删 != nil },
+        set: { if !$0 { 待删 = nil } }),
+      presenting: 待删
+    ) { d in
+      Button("删除", role: .destructive) { 删除(d) }
+      Button("取消", role: .cancel) { 待删 = nil }
+    } message: { d in
+      Text("\(日记名f.缩写(d.文件名)) 会从 iCloud 删除。")
+    }
+  }
+
+  private func 删除(_ d: 日记) {
+    待删 = nil
+    Task {
+      do {
+        try await 日记删除.删(名: d.文件名)
+        await 重读()
+      } catch let 错 as 日记删除.错误 {
+        出错 = 提示(标题: "删除失败", 说明: 错.说明)
+      } catch {
+        出错 = 提示(标题: "删除失败", 说明: error.localizedDescription)
+      }
+    }
   }
 }
 
@@ -200,6 +235,11 @@ struct 列表v: View {
 private struct 打开目标: Hashable {
   let 日记: 日记
   var 聚焦行: Int? = nil
+}
+
+private struct 提示 {
+  let 标题: String
+  let 说明: String
 }
 
 private struct 列表块: Identifiable {

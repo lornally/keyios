@@ -175,6 +175,26 @@ final class 写回测试: XCTestCase {
     XCTAssertTrue(X.waitForExistence(timeout: 5), "重开后新节点没保存")
   }
 
+  /// 列表左滑删整篇 .dog, 确认后文件没了。
+  func test列表滑动删除文件() {
+    let 行 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "写回测试")
+    ).firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 30), "列表没出来")
+    行.swipeLeft()
+    let 删 = app.buttons["删除"].firstMatch
+    XCTAssertTrue(删.waitForExistence(timeout: 5), "左滑没出删除")
+    删.tap()
+
+    let 确认 = app.alerts.firstMatch
+    XCTAssertTrue(确认.waitForExistence(timeout: 5), "没弹确认")
+    确认.buttons["删除"].tap()
+
+    XCTAssertFalse(行.waitForExistence(timeout: 5), "删完行还在")
+    let 文件 = 目录.appendingPathComponent("写回测试.dog")
+    XCTAssertFalse(FileManager.default.fileExists(atPath: 文件.path), "文件没删掉")
+  }
+
   /// 列表 + 新建今天的便签: 建文件/追加节点, 直接进编辑, 列表刷新。
   func test加号新建今天重开还在() {
     app.buttons["新建"].firstMatch.tap()

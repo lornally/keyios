@@ -94,11 +94,11 @@ struct Bar: ToolbarContent {
     }
 
     // 待办分类们，一个按钮一个胶囊。顺序即重要性，和上面注释一致。
+    // 选中的再点一次就取消; 全取消 = 全部, 所以不需要 [全部] 按钮。
     BarButton { 筛选按钮(.待办) }
     BarButton { 筛选按钮(.持续) }
     BarButton { 筛选按钮(.暂缓) }
     BarButton { 筛选按钮(.完成) }
-    BarButton { 全部按钮 }
   }
 
   /// 点选中的再点一次 = 取消; 多选会互相顶掉。
@@ -108,13 +108,6 @@ struct Bar: ToolbarContent {
     } label: {
       Text(项.rawValue)
         .foregroundStyle(筛选 == 项 ? Theme.accent : Theme.底部胶囊)
-    }
-  }
-
-  private var 全部按钮: some View {
-    Button { on筛选(nil) } label: {
-      Text("全部")
-        .foregroundStyle(筛选 == nil ? Theme.accent : Theme.底部胶囊)
     }
   }
 }

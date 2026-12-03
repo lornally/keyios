@@ -33,6 +33,7 @@ struct 列表v: View {
   @State private var 新建中 = false
   @State private var 待删: 日记?
   @State private var 筛选: 列表筛选?
+  @State private var 显示回收站 = false
 
   /// 分组用的日期: 文件名里的日期优先, 解不出来就用文件的修改时间。
   /// 文件名优先是因为"改过一次"不该让一篇 10 月的日记跳到今天。
@@ -136,7 +137,8 @@ struct 列表v: View {
           筛选: 筛选,
           onSearch: { isSearching = true },
           onNew: { 新建今天() },
-          on筛选: { 筛选 = $0 }
+          on筛选: { 筛选 = $0 },
+          on回收站: { 显示回收站 = true }
         )
       }
       // 底栏按钮的白色在 p1_底部按钮.swift 的 BarButton 里各自 tint。
@@ -154,6 +156,12 @@ struct 列表v: View {
         Button("好", role: .cancel) {}
       } message: {
         Text(出错?.说明 ?? "")
+      }
+      .sheet(
+        isPresented: $显示回收站,
+        onDismiss: { Task { await 重读() } }
+      ) {
+        回收站V()
       }
     }
   }
@@ -229,7 +237,7 @@ struct 列表v: View {
       Button("删除", role: .destructive) { 删除(d) }
       Button("取消", role: .cancel) { 待删 = nil }
     } message: { d in
-      Text("\(日记名f.缩写(d.文件名)) 会从 iCloud 删除。")
+      Text("\(日记名f.缩写(d.文件名)) 会移到回收站。")
     }
     }
   }

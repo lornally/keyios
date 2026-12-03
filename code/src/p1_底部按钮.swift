@@ -56,6 +56,7 @@ struct Bar: ToolbarContent {
   var onSearch: () -> Void = {}
   var onNew: () -> Void = {}
   var on筛选: (列表筛选?) -> Void = { _ in }
+  var on回收站: () -> Void = {}
 
   // 待办分类，**顺序即重要性**（越靠左越不容易被收进 ···）：
   //   待办  持续  暂缓  完成  全部
@@ -99,6 +100,13 @@ struct Bar: ToolbarContent {
     BarButton { 筛选按钮(.持续) }
     BarButton { 筛选按钮(.暂缓) }
     BarButton { 筛选按钮(.完成) }
+
+    // 回收站排最后: 窄屏自然收进 ···, 不抢主操作的位置。
+    BarButton {
+      Button(action: on回收站) {
+        Label("回收站", systemImage: "trash")
+      }
+    }
   }
 
   /// 点选中的再点一次 = 取消; 多选会互相顶掉。

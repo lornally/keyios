@@ -1,7 +1,7 @@
 import Foundation
 
 // ============================================================================
-// 【删日记】—— 列表页滑动删除用
+// 【删日记】—— 列表页滑动删除: 移到 .回收站, 不真删
 // ============================================================================
 
 enum 日记删除 {
@@ -17,7 +17,11 @@ enum 日记删除 {
       guard FileManager.default.fileExists(atPath: 文件.path) else {
         throw 错误(说明: "文件已经不在了。")
       }
-      try FileManager.default.removeItem(at: 文件)
+      let 回收 = 目录.appendingPathComponent(".回收站", isDirectory: true)
+      let 夹 = 回收.appendingPathComponent(UUID().uuidString, isDirectory: true)
+      try FileManager.default.createDirectory(at: 夹, withIntermediateDirectories: true)
+      try FileManager.default.moveItem(
+        at: 文件, to: 夹.appendingPathComponent(名 + ".dog"))
     }.value
   }
 }

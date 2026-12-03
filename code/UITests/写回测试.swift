@@ -215,6 +215,42 @@ final class 写回测试: XCTestCase {
     XCTAssertTrue(写回行.waitForExistence(timeout: 5), "再点待办没取消筛选")
   }
 
+  /// 左滑删除 -> 回收站 -> 恢复, 文件回来了。
+  func test回收站恢复() {
+    let 行 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "写回测试")
+    ).firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 30), "列表没出来")
+    行.swipeLeft()
+    let 删 = app.buttons["删除"].firstMatch
+    XCTAssertTrue(删.waitForExistence(timeout: 5), "左滑没出删除")
+    删.tap()
+    let 确认 = app.alerts.firstMatch
+    XCTAssertTrue(确认.waitForExistence(timeout: 5), "没弹确认")
+    确认.buttons["删除"].tap()
+    XCTAssertFalse(行.waitForExistence(timeout: 5), "删完行还在")
+
+    print("=== 列表按钮 ===")
+    print(app.buttons.allElementsBoundByIndex.map(\.label))
+    let 更多 = app.buttons["More"].firstMatch
+    XCTAssertTrue(更多.waitForExistence(timeout: 5), "找不到 ···")
+    更多.tap()
+    let 回收 = app.buttons["回收站"].firstMatch
+    XCTAssertTrue(回收.waitForExistence(timeout: 5), "··· 里没有回收站")
+    回收.tap()
+
+    let 恢复 = app.buttons["恢复"].firstMatch
+    XCTAssertTrue(恢复.waitForExistence(timeout: 5), "回收站里没有恢复")
+    恢复.tap()
+    let 关闭 = app.buttons["关闭"].firstMatch
+    XCTAssertTrue(关闭.waitForExistence(timeout: 5), "找不到关闭")
+    关闭.tap()
+
+    XCTAssertTrue(行.waitForExistence(timeout: 10), "恢复后列表没回来")
+    let 文件 = 目录.appendingPathComponent("写回测试.dog")
+    XCTAssertTrue(FileManager.default.fileExists(atPath: 文件.path), "文件没恢复")
+  }
+
   /// 列表左滑删整篇 .dog, 确认后文件没了。
   func test列表滑动删除文件() {
     let 行 = app.cells.buttons.matching(

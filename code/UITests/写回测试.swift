@@ -292,6 +292,15 @@ final class 写回测试: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: 文件.path), "文件没删掉")
   }
 
+  /// 本周块不要"本周"标题。
+  func test列表没有本周标题() {
+    let 行 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "写回测试")
+    ).firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 30), "列表没出来")
+    XCTAssertFalse(app.staticTexts["本周"].exists, "本周标题还在")
+  }
+
   /// 空目录: 不报错, 给内置样例, + 能直接新建今天。
   func test空目录给样例和新建() {
     try? FileManager.default.removeItem(at: 目录.appendingPathComponent("写回测试.dog"))

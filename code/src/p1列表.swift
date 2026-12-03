@@ -85,17 +85,22 @@ struct 列表v: View {
     // 排序键: 本周 = Int.max, 月份 = 年*100+月, 无日期 = 0。
     // 过滤后已经是日期倒序, 同一块里的顺序也就保住了。
     let 分组 = Dictionary(grouping: 过滤后) { d -> 分块键 in
-      guard let 日 = 归组日期(d) else { return 分块键(排序: 0, 标题: "无日期") }
+      guard let 日 = 归组日期(d) else {
+        return 分块键(排序: 0, 标题: "无日期", 显示标题: true)
+      }
       if let 本周起点, 日 >= 本周起点 {
-        return 分块键(排序: .max, 标题: "本周")
+        return 分块键(排序: .max, 标题: "本周", 显示标题: false)
       }
       let 年 = 历.component(.year, from: 日)
       let 月 = 历.component(.month, from: 日)
       let 标题 = 年 == 今年 ? "\(月)月" : "\(年)年\(月)月"
-      return 分块键(排序: 年 * 100 + 月, 标题: 标题)
+      return 分块键(排序: 年 * 100 + 月, 标题: 标题, 显示标题: true)
     }
     return 分组.sorted { $0.key.排序 > $1.key.排序 }
-      .map { 列表块(标题: $0.key.标题, 日记们: $0.value) }
+      .map {
+        列表块(
+          标题: $0.key.标题, 日记们: $0.value, 显示标题: $0.key.显示标题)
+      }
   }
 
   var body: some View {
@@ -218,10 +223,12 @@ struct 列表v: View {
             // 以前是自己接手势、自己 .listRowInsets + 单行里的 13/14 + 自定义行底色。
           }
         } header: {
-          Text(块.标题)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(Theme.secondaryText)
-            .textCase(nil)
+          if 块.显示标题 {
+            Text(块.标题)
+              .font(.footnote.weight(.semibold))
+              .foregroundStyle(Theme.secondaryText)
+              .textCase(nil)
+          }
         }
       }
     }
@@ -313,6 +320,7 @@ private struct 提示 {
 private struct 列表块: Identifiable {
   let 标题: String
   let 日记们: [日记]
+  let 显示标题: Bool
 
   var id: String { 标题 }
 }
@@ -320,6 +328,7 @@ private struct 列表块: Identifiable {
 private struct 分块键: Hashable {
   let 排序: Int
   let 标题: String
+  let 显示标题: Bool
 }
 
 // ────────────────────────────────────────────────────────────────────────────

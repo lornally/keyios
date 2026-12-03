@@ -180,10 +180,18 @@ struct 列表v: View {
 
   // MARK: - 列表本体
 
+  @ViewBuilder
   private var listContent: some View {
-    // 分块 + 吸顶标题 + 行间发丝线 + 整块圆角, 都是 List(.insetGrouped) 自带的行为,
-    // 不用自己拼 ScrollView。
-    List {
+    if 分块.isEmpty {
+      if 日记表.isEmpty {
+        空日记视图
+      } else {
+        空筛选视图
+      }
+    } else {
+      // 分块 + 吸顶标题 + 行间发丝线 + 整块圆角, 都是 List(.insetGrouped) 自带的行为,
+      // 不用自己拼 ScrollView。
+      List {
       ForEach(分块) { 块 in
         Section {
           ForEach(块.日记们) { d in
@@ -223,6 +231,7 @@ struct 列表v: View {
     } message: { d in
       Text("\(日记名f.缩写(d.文件名)) 会从 iCloud 删除。")
     }
+    }
   }
 
   private func 删除(_ d: 日记) {
@@ -237,6 +246,45 @@ struct 列表v: View {
         出错 = 提示(标题: "删除失败", 说明: error.localizedDescription)
       }
     }
+  }
+
+  /// 目录在, 但一篇都没有: 不自动写 iCloud, 给个内置样例和 + 提示。
+  private var 空日记视图: some View {
+    VStack(spacing: Theme.间距.s24) {
+      Text("还没有日记")
+        .font(.title3.weight(.semibold))
+        .foregroundStyle(Theme.primaryText)
+
+      VStack(alignment: .leading, spacing: Theme.间距.s8) {
+        Text("样例")
+          .font(.caption)
+          .foregroundStyle(Theme.secondaryText)
+        单行V(
+          日记: 日记(
+            文件名: "今天",
+            摘要: ["10:12 买菜", "11:22 洗衣服", "20:00 散步"]))
+          .padding(.horizontal, Theme.间距.s16)
+          .padding(.vertical, Theme.间距.s12)
+          .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+              .fill(Color(uiColor: .secondarySystemBackground)))
+      }
+      .allowsHitTesting(false)
+
+      Text("点底部的 + 建今天的第一条便签")
+        .font(.footnote)
+        .foregroundStyle(Theme.secondaryText)
+    }
+    .multilineTextAlignment(.center)
+    .padding(.horizontal, Theme.间距.s24)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  private var 空筛选视图: some View {
+    ContentUnavailableView(
+      "没有匹配",
+      systemImage: "line.3.horizontal.decrease.circle",
+      description: Text("换个词，或取消筛选"))
   }
 }
 

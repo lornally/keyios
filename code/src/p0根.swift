@@ -15,8 +15,11 @@ struct 根V: View {
   /// 之后读一篇填一行 (见 处理).
   @State private var 表: [String: 日记] = [:]
 
-  /// 读失败时的说明 (找不到目录 / 目录里没有 .dog)
+  /// 读失败时的说明 (找不到目录等)
   @State private var 出错: String?
+
+  /// 目录在了 (哪怕里面没有 .dog) —— 空目录也进列表, 显示样例/新建入口
+  @State private var 目录ok = false
 
   /// 正在读的时候 .task 和 scenePhase 会同时来, 别叠第二份
   @State private var 是否在装 = false
@@ -28,7 +31,7 @@ struct 根V: View {
     ZStack {
       Theme.background.ignoresSafeArea()
 
-      if !表.isEmpty {
+      if 目录ok {
         列表v(日记表: 表, 重读: { await 装载() })
       } else if let 出错 {
         ContentUnavailableView(
@@ -81,9 +84,11 @@ struct 根V: View {
     }.value
 
     guard let 目录 else {
+      目录ok = false
       出错 = "找不到 iCloud 容器 \(日记读取.容器id)。\n真机要先登录 iCloud 并打开 iCloud Drive。"
       return
     }
+    目录ok = true
 
     // 边读边报: 名单先到 -> 列表先摆出所有行; 之后读一篇填一行, 不等全部读完
     let 结果 = await Task.detached(priority: .userInitiated) { () -> [String: 日记] in
@@ -95,7 +100,7 @@ struct 根V: View {
 
     if 结果.isEmpty {
       表 = [:]  // 文件删光了: 别留旧行
-      出错 = "\(目录.path)\n里没有 .dog 文件"
+      出错 = nil  // 空目录不是错误, 列表页显示样例/新建入口
     } else {
       出错 = nil
       表 = 结果  // 收尾对齐: 把已经不在磁盘上的行去掉

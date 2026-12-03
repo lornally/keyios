@@ -235,6 +235,34 @@ final class 写回测试: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: 文件.path), "文件没删掉")
   }
 
+  /// 空目录: 不报错, 给内置样例, + 能直接新建今天。
+  func test空目录给样例和新建() {
+    try? FileManager.default.removeItem(at: 目录.appendingPathComponent("写回测试.dog"))
+    app.terminate()
+    app.launch()
+
+    XCTAssertTrue(
+      app.staticTexts["还没有日记"].waitForExistence(timeout: 30), "空目录没显示样例")
+    XCTAssertTrue(
+      app.staticTexts.matching(
+        NSPredicate(format: "label CONTAINS %@", "买菜")
+      ).firstMatch.waitForExistence(timeout: 5),
+      "样例没显示")
+
+    app.buttons["新建"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 15), "新建没进详情")
+    let 框 = app.textFields.firstMatch
+    XCTAssertTrue(框.waitForExistence(timeout: 5), "新便签没进编辑")
+    框.typeText("NEW")
+    app.buttons["完成"].firstMatch.tap()
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(
+      app.cells.buttons.matching(
+        NSPredicate(format: "label CONTAINS %@", "今天")
+      ).firstMatch.waitForExistence(timeout: 10),
+      "新建后列表没刷新")
+  }
+
   /// 列表 + 新建今天的便签: 建文件/追加节点, 直接进编辑, 列表刷新。
   func test加号新建今天重开还在() {
     app.buttons["新建"].firstMatch.tap()

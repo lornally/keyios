@@ -45,6 +45,7 @@ final class 交互测试: XCTestCase {
 
     app = XCUIApplication()
     app.launchEnvironment["KEYIOS_DIARY_DIR"] = 目录.path
+    app.launchEnvironment["KEYIOS_RESET_PREFS"] = "1"
     app.launch()
   }
 

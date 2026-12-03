@@ -24,6 +24,7 @@ final class 写回测试: XCTestCase {
 
     app = XCUIApplication()
     app.launchEnvironment["KEYIOS_DIARY_DIR"] = 目录.path
+    app.launchEnvironment["KEYIOS_RESET_PREFS"] = "1"
     app.launch()
   }
 
@@ -173,6 +174,26 @@ final class 写回测试: XCTestCase {
       NSPredicate(format: "label CONTAINS %@", "X")
     ).firstMatch
     XCTAssertTrue(X.waitForExistence(timeout: 5), "重开后新节点没保存")
+  }
+
+  /// 样式和上色记住上次选择。
+  func test样式和上色记住() {
+    进详情()
+    let 列表 = app.buttons["列表"].firstMatch
+    let 上色 = app.buttons["上色"].firstMatch
+    XCTAssertTrue(列表.waitForExistence(timeout: 5), "找不到列表样式")
+    XCTAssertTrue(上色.waitForExistence(timeout: 5), "找不到上色")
+    列表.tap()
+    上色.tap()
+    XCTAssertTrue(列表.isSelected, "列表样式没选中")
+    XCTAssertFalse(上色.isSelected, "上色没关")
+
+    app.terminate()
+    app.launchEnvironment["KEYIOS_RESET_PREFS"] = "0"
+    app.launch()
+    进详情()
+    XCTAssertTrue(app.buttons["列表"].firstMatch.isSelected, "重开后样式没记住")
+    XCTAssertFalse(app.buttons["上色"].firstMatch.isSelected, "重开后上色没记住")
   }
 
   /// 详情页搜索: 出结果, 点结果清搜索并回到节点。

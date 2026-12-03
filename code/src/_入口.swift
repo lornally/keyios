@@ -4,6 +4,14 @@ import SwiftUI  // 为啥要引入? 因为 App / Scene / WindowGroup 这些都�
 struct KeyiosApp: App {  // App 是个协议(protocol), 这里表示 KeyiosApp 遵守它
   // 这个花括号是结构体的定义体
 
+  init() {
+    // UI 测试用: 每次启动回到默认样式/上色, 免得上一个用例污染下一个。
+    if ProcessInfo.processInfo.environment["KEYIOS_RESET_PREFS"] == "1" {
+      UserDefaults.standard.removeObject(forKey: "脑图样式")
+      UserDefaults.standard.removeObject(forKey: "文字同色")
+    }
+  }
+
   var body: some Scene {  // body 是 App 协议要求实现的计算属性, 相当于"必须重写的抽象成员"
     // 这个花括号是计算属性的 getter 方法体, 返回值类型是 some Scene
     // some Scene = "某种 Scene", 具体是哪种不用写出来

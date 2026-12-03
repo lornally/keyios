@@ -23,8 +23,13 @@ struct 脑图V: View {
   @State private var 树: [脑图节点] = []
   @State private var 折叠中: Set<String> = []
   @State private var 加载: 载入状态 = .加载中
-  @State private var 样式: 树样式 = .左轴
-  @State private var 文字同色 = true
+  @AppStorage("脑图样式") private var 样式名 = "脑图"
+  @AppStorage("文字同色") private var 文字同色 = true
+
+  private var 样式: 树样式 {
+    get { 树样式(名称: 样式名) }
+    nonmutating set { 样式名 = newValue.名称 }
+  }
   @State private var 编辑行id: String?
   private var 编辑中: Bool { 编辑行id != nil }
   @State private var 待聚焦: String?
@@ -974,6 +979,7 @@ struct 脑图V: View {
         小胶囊("上色", 选中: 文字同色)
       }
       .buttonStyle(.plain)
+      .accessibilityAddTraits(文字同色 ? .isSelected : [])
 
       Button {
         全部折叠(true)
@@ -1004,6 +1010,7 @@ struct 脑图V: View {
           小胶囊(项.名称, 选中: 样式 == 项)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(样式 == 项 ? .isSelected : [])
       }
     }
   }
@@ -1023,6 +1030,10 @@ struct 脑图V: View {
 private enum 树样式: CaseIterable, Identifiable {
   case 左轴
   case 列表
+
+  init(名称: String) {
+    self = 名称 == "列表" ? .列表 : .左轴
+  }
 
   var id: Self { self }
   var 名称: String { self == .左轴 ? "脑图" : "列表" }

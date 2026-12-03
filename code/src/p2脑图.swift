@@ -297,11 +297,17 @@ struct 脑图V: View {
     .onPreferenceChange(行框键.self) {
       拖动态.行框们 = $0
     }
-    .onChange(of: 待滚) { _, 目标 in
-      guard let 目标 else { return }
+    // 新插入的节点/搜索结果: 等 List 摆好再滚, 否则还是停在顶上。
+    .onAppear { 滚动到(待滚, 用: 滚动) }
+    .onChange(of: 待滚) { _, 目标 in 滚动到(目标, 用: 滚动) }
+    }
+  }
+
+  private func 滚动到(_ 目标: String?, 用 滚动: ScrollViewProxy) {
+    guard let 目标 else { return }
+    DispatchQueue.main.async {
       withAnimation { 滚动.scrollTo(目标, anchor: .center) }
       待滚 = nil
-    }
     }
   }
 
@@ -893,6 +899,7 @@ struct 脑图V: View {
       加载 = .完成
       if let 聚焦行, let 目标 = 按源行找(聚焦行, 在: 树) {
         开始编辑(目标.id)
+        待滚 = 目标.id
       }
     } else {
       加载 = .失败(结果.错 ?? "未知错误")

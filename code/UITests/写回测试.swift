@@ -54,6 +54,16 @@ final class 写回测试: XCTestCase {
     app.launch()
   }
 
+  private func 今天文件名() -> String {
+    let 历 = Calendar.current
+    let 日 = Date()
+    return String(
+      format: "%02d-%02d-%02d_日记",
+      历.component(.year, from: 日) % 100,
+      历.component(.month, from: 日),
+      历.component(.day, from: 日))
+  }
+
   /// 改 B -> B2, 杀掉重开还在。
   func test改内容重开还在() {
     进详情()
@@ -327,6 +337,28 @@ final class 写回测试: XCTestCase {
         NSPredicate(format: "label CONTAINS %@", "今天")
       ).firstMatch.waitForExistence(timeout: 10),
       "新建后列表没刷新")
+  }
+
+  /// 列表 + 新建: 今天的日记很长时, 也要滚到末尾的新节点并聚焦。
+  func test加号新建滚到新节点() {
+    let 名 = 今天文件名()
+    let 长文 = (0..<40).map { "节点\($0)" }.joined(separator: "\n") + "\n"
+    try? 长文.write(
+      to: 目录.appendingPathComponent(名 + ".dog"), atomically: true, encoding: .utf8)
+    try? FileManager.default.removeItem(at: 目录.appendingPathComponent("写回测试.dog"))
+    app.terminate()
+    app.launch()
+
+    app.buttons["新建"].firstMatch.tap()
+    let 框 = app.textFields.firstMatch
+    XCTAssertTrue(框.waitForExistence(timeout: 15), "新节点没进编辑")
+    XCTAssertTrue(框.isHittable, "新节点没滚进可视区")
+    框.typeText("NEW")
+    app.buttons["完成"].firstMatch.tap()
+
+    let 文件 = 目录.appendingPathComponent(名 + ".dog")
+    let 文本 = (try? String(contentsOf: 文件, encoding: .utf8)) ?? ""
+    XCTAssertTrue(文本.contains("NEW"), "新节点没写进文件")
   }
 
   /// 列表 + 新建今天的便签: 建文件/追加节点, 直接进编辑, 列表刷新。

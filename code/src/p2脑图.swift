@@ -34,6 +34,8 @@ struct 脑图V: View {
   @State private var 编辑前原文 = ""
   @State private var 编辑源行: Int?
   @State private var 编辑多行 = false
+  /// 进编辑前这一行是不是 ● 折叠的; 编辑时临时展开, 退出后还原
+  @State private var 编辑前折叠 = false
   @State private var 保存出错: String?
   @FocusState private var 焦点: String?
   @Environment(\.displayScale) private var 显示倍率
@@ -387,7 +389,7 @@ struct 脑图V: View {
   /// 行最左固定宽度的一列: 能折叠的行画一个空白气泡, 其它行留空
   @ViewBuilder
   private func 折叠列(_ 行: 行项) -> some View {
-    if 行.节点.有子, 编辑行id != 行.id {
+    if 行.节点.有子, 编辑行id == nil {
       Circle()
         .fill(Color(uiColor: .tertiarySystemFill))
         .overlay {
@@ -457,7 +459,7 @@ struct 脑图V: View {
           图标徽(String(词), 色: 行.色)
         }
       }
-      if 行.节点.有子, 折叠中.contains(行.id) {
+      if 行.节点.有子, 折叠中.contains(行.id), 编辑行id == nil {
         折叠徽(行)
       }
     }
@@ -539,8 +541,8 @@ struct 脑图V: View {
   // MARK: - 折叠 / 编辑
 
   private func 切换折叠(_ 节点: 脑图节点) {
-    guard 节点.有子, 节点.id != 编辑行id else { return }
-    guard 准备结构操作(), let 现 = 找节点(树, id: 节点.id), let 行 = 现.源行,
+    // 折叠只在展示态做: 编辑行必须展开, 其他行也没有键盘目标。
+    guard 编辑行id == nil, 节点.有子, let 行 = 节点.源行,
       let 新文本 = dog写回.切折叠(原文本, 行: 行)
     else { return }
     _ = 写入(新文本)
@@ -549,12 +551,19 @@ struct 脑图V: View {
   private func 开始编辑(_ 节点id: String) {
     if 编辑行id != nil, !完成编辑() { return }
     guard let 节点 = 找节点(树, id: 节点id) else { return }
+    进入编辑态(节点)
+  }
+
+  /// 进编辑: 临时展开本节点 (只改内存, 文件里的 ● 不动), 退出时还原。
+  private func 进入编辑态(_ 节点: 脑图节点) {
+    编辑前折叠 = 折叠中.contains(节点.id)
+    折叠中.remove(节点.id)
     编辑前原文 = 节点.原文 ?? 节点.正文
     编辑原文 = 编辑前原文
     编辑源行 = 节点.源行
     编辑多行 = 编辑原文.contains("\n")
-    待聚焦 = 节点id
-    编辑行id = 节点id
+    待聚焦 = 节点.id
+    编辑行id = 节点.id
   }
 
   /// 提交当前编辑: 改原文行, 写盘, 重解析。返回 false = 写盘失败, 保持编辑态。
@@ -587,7 +596,26 @@ struct 脑图V: View {
     return true
   }
 
-  private func 清编辑态() {
+  /// 把编辑框里的文字合进文本; 没改就原样返回。
+  private func 合并编辑文字(_ 文本: String) -> String? {
+    guard let 行 = 编辑源行 else { return 文本 }
+    if 编辑原文.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || 编辑原文 == 编辑前原文
+    {
+      return 文本
+    }
+    guard let 改 = dog写回.改内容(文本, 行: 行, 新内容: 编辑原文) else {
+      保存出错 = "这一行改不了。"
+      return nil
+    }
+    return 改
+  }
+
+  private func 清编辑态(恢复折叠: Bool = true) {
+    if 恢复折叠, 编辑前折叠, let id = 编辑行id {
+      折叠中.insert(id)
+    }
+    编辑前折叠 = false
     焦点 = nil
     待聚焦 = nil
     编辑行id = nil
@@ -609,15 +637,16 @@ struct 脑图V: View {
   }
 
   private func 缩进当前(增加: Bool) {
-    guard let id = 编辑行id else { return }
-    缩进行(id: id, 增加: 增加)
+    guard let 源行 = 编辑源行, let 文本 = 合并编辑文字(原文本) else { return }
+    guard let 结果 = dog写回.缩进(文本, 行: 源行, 增加: 增加) else { return }
+    _ = 写入(结果.文本, 聚焦行: 结果.行, 进入编辑: true)
   }
 
   private func 缩进行(id: String, 增加: Bool) {
     guard 准备结构操作(), let 现 = 找节点(树, id: id), let 行 = 现.源行,
-      let 新文本 = dog写回.缩进(原文本, 行: 行, 增加: 增加)
+      let 结果 = dog写回.缩进(原文本, 行: 行, 增加: 增加)
     else { return }
-    _ = 写入(新文本)
+    _ = 写入(结果.文本)
   }
 
   private func 当前时间() -> String {
@@ -662,14 +691,7 @@ struct 脑图V: View {
     let 结果 = dog解析.解析(新文本)
     应用(结果)
     guard let 聚焦行, let 新 = 按源行找(聚焦行, 在: 结果.树) else { return true }
-    待聚焦 = 新.id
-    if 进入编辑 {
-      编辑行id = 新.id
-      编辑前原文 = 新.原文 ?? 新.正文
-      编辑原文 = 编辑前原文
-      编辑源行 = 新.源行
-      编辑多行 = 编辑原文.contains("\n")
-    }
+    if 进入编辑 { 进入编辑态(新) }
     return true
   }
 
@@ -776,13 +798,11 @@ struct 脑图V: View {
 
   /// 把解析结果铺到界面上
   private func 应用(_ 值: dog解析.结果) {
-    焦点 = nil
     原文本 = 值.原文
     树 = 值.树
     折叠中 = 值.折叠
-    待聚焦 = nil
-    编辑行id = nil
-    清编辑态()
+    编辑前折叠 = false
+    清编辑态(恢复折叠: false)
 
     // 空日记: 直接摆一个空节点, 进编辑态
     if 树.isEmpty {

@@ -123,20 +123,21 @@ enum dog写回 {
   }
 
   /// 缩进/反缩进一格。增加 = 当上一个兄弟的儿子; 减少 = 当父亲的弟弟。
-  static func 缩进(_ 文本: String, 行: Int, 增加: Bool) -> String? {
+  /// 返回新文本和这一行搬完后的新行号 (编辑态要回到同一节点)。
+  static func 缩进(
+    _ 文本: String, 行: Int, 增加: Bool
+  ) -> (文本: String, 行: Int)? {
     let 文 = 行文档(文本)
     guard 文.是节点行(行) else { return nil }
     if 增加 {
       guard let 前 = 文.前兄弟行(行) else { return nil }
       var 新文 = 文
       return 新文.搬运(从: 行, 到: 新文.自身止行(前) + 1, 新缩: 新文.缩进宽(前) + 2)
-        .map { $0.文本 }
     } else {
       guard let 父 = 文.父行(行) else { return nil }
       let 父止 = 文.子树止行(父)
       var 新文 = 文
       return 新文.搬运(从: 行, 到: 父止, 新缩: 新文.缩进宽(父))
-        .map { $0.文本 }
     }
   }
 

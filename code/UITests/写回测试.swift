@@ -41,6 +41,18 @@ final class 写回测试: XCTestCase {
     XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 15))
   }
 
+  private func 读文件() -> String {
+    let 文件 = 目录.appendingPathComponent("写回测试.dog")
+    return (try? String(contentsOf: 文件, encoding: .utf8)) ?? ""
+  }
+
+  private func 换文件(_ 内容: String) {
+    let 文件 = 目录.appendingPathComponent("写回测试.dog")
+    try? 内容.write(to: 文件, atomically: true, encoding: .utf8)
+    app.terminate()
+    app.launch()
+  }
+
   /// 改 B -> B2, 杀掉重开还在。
   func test改内容重开还在() {
     进详情()
@@ -161,5 +173,56 @@ final class 写回测试: XCTestCase {
       NSPredicate(format: "label CONTAINS %@", "X")
     ).firstMatch
     XCTAssertTrue(X.waitForExistence(timeout: 5), "重开后新节点没保存")
+  }
+
+  /// 进编辑临时展开折叠节点, 不动文件; 退出后恢复。
+  func test编辑临时展开不改文件() {
+    换文件("●A\n  B\nC\n")
+    进详情()
+    XCTAssertFalse(app.staticTexts["B"].waitForExistence(timeout: 1), "折叠时 B 不该显示")
+    let A = app.staticTexts["A"].firstMatch
+    XCTAssertTrue(A.waitForExistence(timeout: 5), "找不到 A")
+    // 点文字左侧, 别点到行尾的 +N 折叠徽
+    A.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+    XCTAssertTrue(app.staticTexts["B"].waitForExistence(timeout: 3), "进编辑要临时展开 B")
+    XCTAssertTrue(读文件().hasPrefix("●A"), "进编辑不该改文件")
+    app.buttons["完成"].firstMatch.tap()
+    XCTAssertFalse(app.staticTexts["B"].waitForExistence(timeout: 3), "退出编辑要恢复折叠")
+    XCTAssertTrue(读文件().hasPrefix("●A"))
+  }
+
+  /// 编辑态缩进当前行: 写回, 还在编辑, 能接着改字。
+  func test编辑态缩进保持编辑() {
+    进详情()
+    let C = app.staticTexts["C"].firstMatch
+    XCTAssertTrue(C.waitForExistence(timeout: 5), "找不到 C")
+    C.tap()
+    XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "没进编辑")
+    let 缩 = app.buttons["增加缩进"].firstMatch
+    XCTAssertTrue(缩.waitForExistence(timeout: 5), "找不到增加缩进")
+    缩.tap()
+    XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "缩进后退出编辑了")
+    XCTAssertTrue(读文件().contains("\n  C"), "缩进没写回")
+
+    let 框 = app.textFields.firstMatch
+    框.doubleTap()
+    框.typeText("C2")
+    app.buttons["完成"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["C2"].waitForExistence(timeout: 5))
+  }
+
+  /// 编辑态藏起折叠入口: 编辑行必须展开, 折叠等退出再做。
+  func test编辑态没有折叠入口() {
+    进详情()
+    let C = app.staticTexts["C"].firstMatch
+    XCTAssertTrue(C.waitForExistence(timeout: 5), "找不到 C")
+    C.tap()
+    XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "没进编辑")
+    XCTAssertFalse(app.otherElements["折叠"].exists, "编辑态不该有折叠气泡")
+    XCTAssertFalse(app.otherElements["展开"].exists, "编辑态不该有折叠气泡")
+    app.buttons["完成"].firstMatch.tap()
+    XCTAssertTrue(
+      app.otherElements["折叠"].firstMatch.waitForExistence(timeout: 5),
+      "退出编辑后折叠入口回来")
   }
 }

@@ -36,7 +36,7 @@ struct KeyiosApp: App {  // App 是个协议(protocol), 这里表示 KeyiosApp �
 //    src/p1列表单行.swift  —— 列表里的"一行"长什么样
 //    src/p1_底部按钮.swift —— 底部那条浮动按钮栏
 //    src/p2脑图.swift      —— 脑图页（占位）
-//    src/p3新建.swift      —— 新建页（占位）
+//    src/f5新建便签.swift  —— 列表 + 新建今天的便签
 //    src/f1文件名.swift    —— 文件名缩减（纯函数，无界面）
 //    src/f2读日记.swift    —— 遍历 iCloud 目录读日记表（纯函数，无界面）
 //    src/d1日记表.swift    —— 日记的数据结构（内存里长什么样）

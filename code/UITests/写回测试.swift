@@ -175,6 +175,41 @@ final class 写回测试: XCTestCase {
     XCTAssertTrue(X.waitForExistence(timeout: 5), "重开后新节点没保存")
   }
 
+  /// 列表 + 新建今天的便签: 建文件/追加节点, 直接进编辑, 列表刷新。
+  func test加号新建今天重开还在() {
+    app.buttons["新建"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 15), "没进详情")
+    let 框 = app.textFields.firstMatch
+    XCTAssertTrue(框.waitForExistence(timeout: 5), "新便签没进编辑")
+    框.typeText("NEW")
+    app.buttons["完成"].firstMatch.tap()
+
+    let 文件们 =
+      (try? FileManager.default.contentsOfDirectory(
+        at: 目录, includingPropertiesForKeys: nil))?.filter { $0.pathExtension == "dog" } ?? []
+    guard let 今天 = 文件们.first(where: { $0.lastPathComponent != "写回测试.dog" }) else {
+      return XCTFail("没建今天的 .dog")
+    }
+    XCTAssertTrue(今天.lastPathComponent.contains("_日记"))
+    let 文本 = (try? String(contentsOf: 今天, encoding: .utf8)) ?? ""
+    print("=== 今天的文件 ===\n\(文本)")
+    XCTAssertTrue(文本.contains("NEW"), "新便签没写进文件")
+
+    app.navigationBars.buttons.firstMatch.tap()  // 返回列表
+    let 今天行 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "今天")
+    ).firstMatch
+    XCTAssertTrue(今天行.waitForExistence(timeout: 10), "返回列表后今天没刷新出来")
+
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(
+      app.cells.buttons.matching(
+        NSPredicate(format: "label CONTAINS %@", "今天")
+      ).firstMatch.waitForExistence(timeout: 30),
+      "重开后今天的日记不在了")
+  }
+
   /// 进编辑临时展开折叠节点, 不动文件; 退出后恢复。
   func test编辑临时展开不改文件() {
     换文件("●A\n  B\nC\n")

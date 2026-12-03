@@ -28,7 +28,9 @@ struct 列表v: View {
   // 用 `private` 是因为这些值只属于这一页，外面（App）不需要也不该碰。
   @State private var searchText = ""  // 搜索框里打的字
   @State private var isSearching = false  // 搜索开着吗？(点底部放大镜时置 true)
-  @State private var showingNewNote = false  // 新建页弹出来了吗？
+  @State private var 路径 = NavigationPath()
+  @State private var 新建出错: String?
+  @State private var 新建中 = false
 
   /// 分组用的日期: 文件名里的日期优先, 解不出来就用文件的修改时间。
   /// 文件名优先是因为"改过一次"不该让一篇 10 月的日记跳到今天。
@@ -86,7 +88,7 @@ struct 列表v: View {
 
   var body: some View {
     // NavigationStack 管"页面推进/返回"。
-    NavigationStack {
+    NavigationStack(path: $路径) {
       ZStack {
         Theme.background.ignoresSafeArea()
         listContent
@@ -109,13 +111,8 @@ struct 列表v: View {
       .modifier(MinimizedSearchField())
 
       // 列表行是 NavigationLink(value:)，点进这里定义的详情页
-      .navigationDestination(for: 日记.self) { d in
-        脑图V(日记: d)
-      }
-
-      // `+` 按钮 -> 从底部升起新建页
-      .sheet(isPresented: $showingNewNote) {
-        新建V()
+      .navigationDestination(for: 打开目标.self) { 目标 in
+        脑图V(日记: 目标.日记, 聚焦行: 目标.聚焦行)
       }
 
       // 这一页不要系统"顶部"导航栏 —— 设计里头部不放任何东西。
@@ -126,7 +123,7 @@ struct 列表v: View {
       .toolbar {
         Bar(
           onSearch: { isSearching = true },
-          onNew: { showingNewNote = true }
+          onNew: { 新建今天() }
         )
       }
       // 底栏按钮的白色在 p1_底部按钮.swift 的 BarButton 里各自 tint。
@@ -134,6 +131,36 @@ struct 列表v: View {
       // 从详情页回来时重读, 列表摘要才是刚写回的样子。
       .onAppear {
         if 出现过 { Task { await 重读() } } else { 出现过 = true }
+      }
+      .alert(
+        "新建失败",
+        isPresented: Binding(
+          get: { 新建出错 != nil },
+          set: { if !$0 { 新建出错 = nil } })
+      ) {
+        Button("好", role: .cancel) {}
+      } message: {
+        Text(新建出错 ?? "")
+      }
+    }
+  }
+
+  /// 今天有 .dog 就追加一条一级节点; 没有就建今天的文件。然后直接进详情编辑。
+  private func 新建今天() {
+    guard !新建中 else { return }
+    新建中 = true
+    Task {
+      defer { 新建中 = false }
+      do {
+        let 结果 = try await 新建便签.今天()
+        路径.append(
+          打开目标(
+            日记: 日记(文件名: 结果.文件名, 摘要: []),
+            聚焦行: 结果.行))
+      } catch let 错 as 新建便签.错误 {
+        新建出错 = 错.说明
+      } catch {
+        新建出错 = error.localizedDescription
       }
     }
   }
@@ -147,7 +174,7 @@ struct 列表v: View {
       ForEach(分块) { 块 in
         Section {
           ForEach(块.日记们) { d in
-            NavigationLink(value: d) {
+            NavigationLink(value: 打开目标(日记: d)) {
               单行V(日记: d)
             }
             // 行底色、行内边距、行高、分隔线、行尾箭头全用系统默认（对齐备忘录）。
@@ -169,6 +196,11 @@ struct 列表v: View {
 // ────────────────────────────────────────────────────────────────────────────
 // 【分块列表用的小东西】
 // ────────────────────────────────────────────────────────────────────────────
+
+private struct 打开目标: Hashable {
+  let 日记: 日记
+  var 聚焦行: Int? = nil
+}
 
 private struct 列表块: Identifiable {
   let 标题: String

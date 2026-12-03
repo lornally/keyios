@@ -71,6 +71,7 @@ struct Bar: ToolbarContent {
     // ＋ 新建
     BarButton {
       Button(action: onNew) { Image(systemName: "plus").foregroundStyle(Color.white) }
+        .accessibilityLabel("新建")
     }
 
     // 待办分类们，一个按钮一个胶囊。顺序即重要性，和上面注释一致。

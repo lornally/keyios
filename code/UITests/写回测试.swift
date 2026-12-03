@@ -175,6 +175,22 @@ final class 写回测试: XCTestCase {
     XCTAssertTrue(X.waitForExistence(timeout: 5), "重开后新节点没保存")
   }
 
+  /// 详情页搜索: 出结果, 点结果清搜索并回到节点。
+  func test详情搜索跳回节点() {
+    进详情()
+    let 搜 = app.searchFields.firstMatch
+    XCTAssertTrue(搜.waitForExistence(timeout: 5), "详情页没有搜索框")
+    搜.tap()
+    搜.typeText("B")
+
+    let 结果 = app.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "B")
+    ).firstMatch
+    XCTAssertTrue(结果.waitForExistence(timeout: 5), "没有搜索结果")
+    结果.tap()
+    XCTAssertTrue(app.staticTexts["B"].waitForExistence(timeout: 5), "点结果没回到节点")
+  }
+
   /// 底部待办筛选: 只看含 todo/待办的, 点全部恢复。
   func test底部筛选() {
     let 带 = 目录.appendingPathComponent("带待办.dog")

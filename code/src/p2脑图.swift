@@ -39,6 +39,9 @@ struct 脑图V: View {
   /// 进编辑前这一行是不是 ● 折叠的; 编辑时临时展开, 退出后还原
   @State private var 编辑前折叠 = false
   @State private var 保存出错: String?
+  @State private var 搜索 = ""
+  @State private var 待滚: String?
+  @State private var 撤销栈: [String] = []
   @FocusState private var 焦点: String?
   @Environment(\.displayScale) private var 显示倍率
   @Environment(\.defaultMinListRowHeight) private var 默认行高
@@ -72,7 +75,11 @@ struct 脑图V: View {
           description: Text(说明))
 
       case .完成:
-        列表骨架
+        if 搜索.isEmpty {
+          列表骨架
+        } else {
+          搜索结果
+        }
       }
 
       // 系统拖起后, 在 List 外面铺一层 drop 目标。
@@ -113,9 +120,16 @@ struct 脑图V: View {
     }
     .navigationTitle(日记名f.缩写(日记.文件名))
     .navigationBarTitleDisplayMode(.inline)
+    .searchable(text: $搜索, prompt: "搜索节点")
+    .onChange(of: 搜索) { _, 新 in
+      if !新.isEmpty, 编辑行id != nil { _ = 完成编辑() }
+    }
     // 列表页的系统底栏别跟到详情页来 (否则会多出一组 ···)
     //.toolbar(.hidden, for: .bottomBar)
     .task { await 装载() }
+    .background {
+      摇一摇 { 摇一摇撤销() }
+    }
     .alert(
       "写回失败",
       isPresented: Binding(
@@ -196,7 +210,8 @@ struct 脑图V: View {
   /// 左侧起点和竖向连线留到 C 步再加。
   private var 列表骨架: some View {
     let 所有行 = 行们
-    return List {
+    return ScrollViewReader { 滚动 in
+      List {
       ForEach(Array(所有行.enumerated()), id: \.element.id) { 序, 行 in
         Group {
           if 编辑中 {
@@ -277,6 +292,71 @@ struct 脑图V: View {
     .onPreferenceChange(行框键.self) {
       拖动态.行框们 = $0
     }
+    .onChange(of: 待滚) { _, 目标 in
+      guard let 目标 else { return }
+      withAnimation { 滚动.scrollTo(目标, anchor: .center) }
+      待滚 = nil
+    }
+    }
+  }
+
+  // MARK: - 搜索
+
+  @ViewBuilder
+  private var 搜索结果: some View {
+    if 搜索项们.isEmpty {
+      ContentUnavailableView("没有匹配", systemImage: "magnifyingglass")
+    } else {
+      List {
+        ForEach(搜索项们) { 项 in
+          Button {
+            跳到(项)
+          } label: {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(搜索标题(项.节点))
+                .foregroundStyle(Theme.primaryText)
+              Text(项.路径.isEmpty ? "顶层" : 项.路径.joined(separator: " / "))
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+          }
+          .buttonStyle(.plain)
+        }
+      }
+      .listStyle(.insetGrouped)
+    }
+  }
+
+  private var 搜索项们: [搜索项] {
+    guard !搜索.isEmpty else { return [] }
+    var 出: [搜索项] = []
+    func 收(_ 列表: [脑图节点], 祖先: [String], 路径: [String]) {
+      for 节点 in 列表 {
+        if 搜索标题(节点).localizedCaseInsensitiveContains(搜索) {
+          出.append(搜索项(节点: 节点, 祖先: 祖先, 路径: 路径))
+        }
+        let 自己 = 节点.正文.isEmpty ? (节点.时间 ?? "") : 节点.正文
+        收(节点.子, 祖先: 祖先 + [节点.id], 路径: 路径 + [自己])
+      }
+    }
+    收(树, 祖先: [], 路径: [])
+    return 出
+  }
+
+  private func 搜索标题(_ 节点: 脑图节点) -> String {
+    let 文 = [节点.时间, 节点.正文, 节点.图标]
+      .compactMap { $0 }
+      .filter { !$0.isEmpty }
+      .joined(separator: " ")
+    return 文.isEmpty ? "(空)" : 文
+  }
+
+  /// 点结果: 清搜索, 展开祖先, 滚到那一行。
+  private func 跳到(_ 项: 搜索项) {
+    折叠中.subtract(项.祖先)
+    搜索 = ""
+    DispatchQueue.main.async { 待滚 = 项.节点.id }
   }
 
   @ViewBuilder
@@ -677,16 +757,22 @@ struct 脑图V: View {
 
   /// 写盘 -> 重解析 -> 换树。成功返回 true; 失败保持原样并弹错。
   @discardableResult
-  private func 写入(_ 新文本: String, 聚焦行: Int? = nil, 进入编辑: Bool = false)
-    -> Bool
-  {
+  private func 写入(
+    _ 新文本: String, 聚焦行: Int? = nil, 进入编辑: Bool = false, 可撤销: Bool = true
+  ) -> Bool {
     guard let 文件url else {
       保存出错 = "找不到日记文件。"
       return false
     }
+    let 记 = 可撤销 && 新文本 != 原文本
+    if 记 {
+      if 撤销栈.count >= 50 { 撤销栈.removeFirst() }
+      撤销栈.append(原文本)
+    }
     do {
       try dog写回.写(新文本, 到: 文件url)
     } catch {
+      if 记 { 撤销栈.removeLast() }
       保存出错 = "写盘失败: \(error.localizedDescription)"
       return false
     }
@@ -695,6 +781,13 @@ struct 脑图V: View {
     guard let 聚焦行, let 新 = 按源行找(聚焦行, 在: 结果.树) else { return true }
     if 进入编辑 { 进入编辑态(新) }
     return true
+  }
+
+  /// 摇一摇: 撤销上一次已写盘的改动。编辑框里的字交给系统撤销。
+  private func 摇一摇撤销() {
+    guard 编辑行id == nil else { return }
+    guard let 前 = 撤销栈.popLast() else { return }
+    if !写入(前, 可撤销: false) { 撤销栈.append(前) }
   }
 
   private func 全部折叠(_ 折叠: Bool) {
@@ -933,6 +1026,14 @@ private enum 树样式: CaseIterable, Identifiable {
 
   var id: Self { self }
   var 名称: String { self == .左轴 ? "脑图" : "列表" }
+}
+
+private struct 搜索项: Identifiable {
+  let 节点: 脑图节点
+  let 祖先: [String]
+  let 路径: [String]
+
+  var id: String { 节点.id }
 }
 
 private struct 行项: Identifiable {

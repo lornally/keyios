@@ -32,6 +32,7 @@ struct 列表v: View {
   @State private var 出错: 提示?
   @State private var 新建中 = false
   @State private var 待删: 日记?
+  @State private var 筛选: 列表筛选?
 
   /// 分组用的日期: 文件名里的日期优先, 解不出来就用文件的修改时间。
   /// 文件名优先是因为"改过一次"不该让一篇 10 月的日记跳到今天。
@@ -56,12 +57,21 @@ struct 列表v: View {
   /// 平时原样返回；搜索时只留对得上的行。
   /// `guard` = "不满足就立刻返回"，省掉一层 if 嵌套。
   private var 过滤后: [日记] {
-    guard isSearching, !searchText.isEmpty else { return 按日期排 }
-    return 按日期排.filter { d in
-      d.文件名.contains(searchText)  // 磁盘文件名
-        || 日记名f.缩写(d.文件名).contains(searchText)  // 缩减后的名字
-        || d.摘要.contains { $0.contains(searchText) }  // 任一条摘要
+    var 结果 = 按日期排
+    if isSearching, !searchText.isEmpty {
+      结果 = 结果.filter { d in
+        d.文件名.contains(searchText)  // 磁盘文件名
+          || 日记名f.缩写(d.文件名).contains(searchText)  // 缩减后的名字
+          || d.摘要.contains { $0.contains(searchText) }  // 任一条摘要
+      }
     }
+    if let 筛选 {
+      结果 = 结果.filter { d in
+        let 文 = d.搜索 + " " + d.文件名 + " " + d.摘要.joined(separator: " ")
+        return 筛选.关键词.contains { 文.localizedCaseInsensitiveContains($0) }
+      }
+    }
+    return 结果
   }
 
   /// 分块顺序: 本周在最前, 其余按月倒序。
@@ -123,8 +133,10 @@ struct 列表v: View {
       // 底部那条按钮。内容在 p1_底部按钮.swift 里定义。
       .toolbar {
         Bar(
+          筛选: 筛选,
           onSearch: { isSearching = true },
-          onNew: { 新建今天() }
+          onNew: { 新建今天() },
+          on筛选: { 筛选 = $0 }
         )
       }
       // 底栏按钮的白色在 p1_底部按钮.swift 的 BarButton 里各自 tint。

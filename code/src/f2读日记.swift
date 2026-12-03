@@ -63,8 +63,8 @@ enum 日记读取 {
   enum 读表事件: Sendable {
     /// 目录列完了: 这些文件可以马上画成一行行空壳 (只有名字/日期, 摘要待填)
     case 名单([文件项])
-    /// 某一篇读完了: 把摘要填进那一行
-    case 读到一篇(名: String, 摘要: [String], 修改日: Date?)
+    /// 某一篇读完了: 把摘要和全文检索串填进那一行
+    case 读到一篇(名: String, 摘要: [String], 修改日: Date?, 搜索: String)
   }
 
   /// 遍历目录, 每个 .dog 整篇读进内存并解析 (日记都很小), 取前 3 个一级节点当摘要。
@@ -98,21 +98,24 @@ enum 日记读取 {
     var 表: [String: 日记] = [:]
     表.reserveCapacity(文件们.count)
 
-    // 子任务只负责"读一篇 -> 算摘要"; 往表里放仍在当前任务做, 不用加锁。
-    await withTaskGroup(of: (名: String, 摘要: [String], 修改日: Date?).self) { 组 in
+    // 子任务只负责"读一篇 -> 算摘要和检索串"; 往表里放仍在当前任务做, 不用加锁。
+    await withTaskGroup(
+      of: (名: String, 摘要: [String], 修改日: Date?, 搜索: String).self
+    ) { 组 in
       for (文件, 项) in zip(文件们, 项们) {
         组.addTask {
           // 读不出来(还没从 iCloud 下载下来/编码不对)也照样收录, 摘要空着 ——
           // 不然一篇没下载的日记会从列表里消失, 用户以为丢了。
           let 文本 = try? String(contentsOf: 文件, encoding: .utf8)
-          return (项.名, 文本.map { 摘要($0) } ?? [], 项.修改日)
+          let 值 = 文本.map { dog解析.解析($0) }
+          return (项.名, 值.map(摘要) ?? [], 项.修改日, 值.map(搜索) ?? "")
         }
       }
 
       // 谁先读完谁先报, 所以列表是一行一行填出来的
-      for await (名, 摘要, 修改日) in 组 {
-        表[名] = 日记(文件名: 名, 摘要: 摘要, 修改日: 修改日)
-        事件?(.读到一篇(名: 名, 摘要: 摘要, 修改日: 修改日))
+      for await (名, 摘要, 修改日, 搜索) in 组 {
+        表[名] = 日记(文件名: 名, 摘要: 摘要, 修改日: 修改日, 搜索: 搜索)
+        事件?(.读到一篇(名: 名, 摘要: 摘要, 修改日: 修改日, 搜索: 搜索))
       }
     }
     return 表
@@ -129,12 +132,33 @@ enum 日记读取 {
   /// 前 3 个一级节点, 每条 = 「时间 正文 图标」。
   /// 树和详情页共用 dog解析 —— 原来这里另有一套只取头部的浅解析, 规则重复, 删了。
   static func 摘要(_ 文本: String) -> [String] {
-    dog解析.解析(文本).树.prefix(3).map { 节点 in
+    摘要(dog解析.解析(文本))
+  }
+
+  static func 摘要(_ 值: dog解析.结果) -> [String] {
+    值.树.prefix(3).map { 节点 in
       [节点.时间, 节点.正文, 节点.图标]
         .compactMap { $0 }
         .filter { !$0.isEmpty }
         .joined(separator: " ")
         .replacingOccurrences(of: "\n", with: " ")
     }
+  }
+
+  /// 全文检索串: 所有节点的时间/正文/图标拼起来。
+  static func 搜索(_ 值: dog解析.结果) -> String {
+    var 词: [String] = []
+    func 收(_ 列: [脑图节点]) {
+      for 节点 in 列 {
+        词.append(
+          [节点.时间, 节点.正文, 节点.图标]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " "))
+        收(节点.子)
+      }
+    }
+    收(值.树)
+    return 词.joined(separator: " ").replacingOccurrences(of: "\n", with: " ")
   }
 }

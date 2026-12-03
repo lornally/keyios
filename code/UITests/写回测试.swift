@@ -175,6 +175,30 @@ final class 写回测试: XCTestCase {
     XCTAssertTrue(X.waitForExistence(timeout: 5), "重开后新节点没保存")
   }
 
+  /// 底部待办筛选: 只看含 todo/待办的, 点全部恢复。
+  func test底部筛选() {
+    let 带 = 目录.appendingPathComponent("带待办.dog")
+    try? "todo 买牛奶\n".write(to: 带, atomically: true, encoding: .utf8)
+    app.terminate()
+    app.launch()
+
+    let 写回行 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "写回测试")
+    ).firstMatch
+    let 待办行 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "带待办")
+    ).firstMatch
+    XCTAssertTrue(写回行.waitForExistence(timeout: 30), "列表没出来")
+    XCTAssertTrue(待办行.waitForExistence(timeout: 5), "带待办的日记没出来")
+
+    app.buttons["待办"].firstMatch.tap()
+    XCTAssertFalse(写回行.waitForExistence(timeout: 3), "待办筛选没滤掉无待办的")
+    XCTAssertTrue(待办行.waitForExistence(timeout: 3), "待办日记被误滤")
+
+    app.buttons["待办"].firstMatch.tap()  // 再点一次 = 取消
+    XCTAssertTrue(写回行.waitForExistence(timeout: 5), "再点待办没取消筛选")
+  }
+
   /// 列表左滑删整篇 .dog, 确认后文件没了。
   func test列表滑动删除文件() {
     let 行 = app.cells.buttons.matching(

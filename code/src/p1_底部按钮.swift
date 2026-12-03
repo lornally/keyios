@@ -31,12 +31,31 @@
 
 import SwiftUI
 
+/// 列表底部的快捷筛选。词表先按现有图标/框词写, dog 库定了再收紧。
+enum 列表筛选: String, CaseIterable {
+  case 待办
+  case 持续
+  case 暂缓
+  case 完成
+
+  var 关键词: [String] {
+    switch self {
+    case .待办: return ["待办", "todo"]
+    case .持续: return ["持续", "进行", "ing", "doing"]
+    case .暂缓: return ["暂缓", "暂停", "hold", "等待", "延后"]
+    case .完成: return ["完成", "done", "已办"]
+    }
+  }
+}
+
 struct Bar: ToolbarContent {
 
   /// 动作由外面（列表v）传进来。这叫"闭包参数" ——
   /// 相当于把"点了我该干嘛"当参数传，好测试也好复用。
+  var 筛选: 列表筛选? = nil
   var onSearch: () -> Void = {}
   var onNew: () -> Void = {}
+  var on筛选: (列表筛选?) -> Void = { _ in }
 
   // 待办分类，**顺序即重要性**（越靠左越不容易被收进 ···）：
   //   待办  持续  暂缓  完成  全部
@@ -75,12 +94,28 @@ struct Bar: ToolbarContent {
     }
 
     // 待办分类们，一个按钮一个胶囊。顺序即重要性，和上面注释一致。
-    // （选中的行为还没做）
-    BarButton { Button("待办") {} }
-    BarButton { Button("持续") {} }
-    BarButton { Button("暂缓") {} }
-    BarButton { Button("完成") {} }
-    BarButton { Button("全部") {} }
+    BarButton { 筛选按钮(.待办) }
+    BarButton { 筛选按钮(.持续) }
+    BarButton { 筛选按钮(.暂缓) }
+    BarButton { 筛选按钮(.完成) }
+    BarButton { 全部按钮 }
+  }
+
+  /// 点选中的再点一次 = 取消; 多选会互相顶掉。
+  private func 筛选按钮(_ 项: 列表筛选) -> some View {
+    Button {
+      on筛选(筛选 == 项 ? nil : 项)
+    } label: {
+      Text(项.rawValue)
+        .foregroundStyle(筛选 == 项 ? Theme.accent : Theme.底部胶囊)
+    }
+  }
+
+  private var 全部按钮: some View {
+    Button { on筛选(nil) } label: {
+      Text("全部")
+        .foregroundStyle(筛选 == nil ? Theme.accent : Theme.底部胶囊)
+    }
   }
 }
 

@@ -5,8 +5,8 @@
 #   openlib/cat/部署/release.sh
 #   openlib/cat/部署/release.sh --dry-run   只生成和改版本号, 不提交/打 tag/推送
 #
-# 版本: 年.月.日 + 全局递增号, 如 26.12.5.1.
-# tag 用 semver 的 build metadata 承载递增号: v26.12.5+1 (SPM 只认三段).
+# 版本: 年.月.日 + 全局递增号, 如 26.12.5.138.
+# tag: 1.0.<递增号>, 如 1.0.138 (SPM 只认三段 semver).
 set -euo pipefail
 
 usage() {
@@ -34,13 +34,17 @@ tags = subprocess.run(
 ).stdout.split()
 builds = []
 for t in tags:
+    m = re.fullmatch(r"(?:v)?1\.0\.(\d+)", t)
+    if m:
+        builds.append(int(m.group(1)))
+    # 兼容旧格式 v26.12.5+1
     m = re.fullmatch(r"v\d+\.\d+\.\d+\+(\d+)", t)
     if m:
         builds.append(int(m.group(1)))
 n = max(builds, default=0) + 1
 d = date.today()
 prefix = f"{d.year % 100}.{d.month}.{d.day}"
-print(f"{prefix}.{n} v{prefix}+{n}")
+print(f"{prefix}.{n} 1.0.{n}")
 PY
 )"
 read -r ver tag <<< "$versions"
@@ -58,6 +62,11 @@ fi
 echo "==> 版本 $ver, tag $tag"
 echo "==> 生成数据"
 python3 openlib/cat/部署/build.py
+
+echo "==> 验证生成物"
+swift build
+PYTHONPATH=openlib/cat/python python3 -c 'import cat'
+ruby -Iopenlib/cat/ruby/lib -e 'require "cat"'
 
 echo "==> 改版本号"
 python3 - "$ver" <<'PY'

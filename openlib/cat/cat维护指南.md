@@ -161,9 +161,9 @@ python3 openlib/cat/部署/build.py   # 在仓库根执行
 openlib/cat/部署/release.sh
 ```
 
-版本自动算：年.月.日 + 全局递增号，如 `26.12.5.1`；tag 是 `v26.12.5+1`。SPM 只认三段 semver，所以递增号放在 `+` 后面，Python/Ruby 的包版本用四段。
+版本自动算：年.月.日 + 全局递增号，如 `26.12.5.2`；tag 是 `1.0.2`，递增号放在 patch，Python/Ruby 的包版本用四段。
 
-脚本做：跑 build 生成数据 → 改 `pyproject.toml`、`cat.gemspec` 的版本号 → 提交数据改动 → 打 tag → push 提交和 tag。
+脚本做：跑 build 生成数据 → 验证生成物（`swift build`、Python `import`、Ruby `require`，失败即停）→ 改 `pyproject.toml`、`cat.gemspec` 的版本号 → 提交数据改动 → 打 tag → push 提交和 tag。
 
 脚本只提交数据和版本号；build.py、文档等代码改动请先单独提交。
 
@@ -176,16 +176,16 @@ openlib/cat/部署/release.sh
 消费方锁版本：
 
 ```sh
-pip install "git+https://github.com/lornally/keyios.git@v26.12.5+1#subdirectory=openlib/cat/python"
+pip install "git+https://github.com/lornally/keyios.git@1.0.2#subdirectory=openlib/cat/python"
 ```
 
 ```swift
-.package(url: "https://github.com/lornally/keyios.git", .exact("26.12.5+1"))
+.package(url: "https://github.com/lornally/keyios.git", from: "1.0.0")
 ```
 
 ```ruby
 # Gemfile
-gem "cat", git: "https://github.com/lornally/keyios.git", tag: "v26.12.5+1", glob: "openlib/cat/ruby/*.gemspec"
+gem "cat", git: "https://github.com/lornally/keyios.git", tag: "1.0.2", glob: "openlib/cat/ruby/*.gemspec"
 ```
 
 ## 6. 不要做

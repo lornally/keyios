@@ -27,7 +27,7 @@ cat 是 脑图 / md / 编辑器 / 待办 / 日记 / 便签 这类文本工具共
 pip install "git+https://github.com/lornally/keyios.git#subdirectory=openlib/cat/python"
 
 # 锁版本
-pip install "git+https://github.com/lornally/keyios.git@v26.12.5+1#subdirectory=openlib/cat/python"
+pip install "git+https://github.com/lornally/keyios.git@1.0.2#subdirectory=openlib/cat/python"
 
 # SSH
 pip install "git+ssh://git@github.com/lornally/keyios.git#subdirectory=openlib/cat/python"
@@ -57,7 +57,7 @@ def svg_of(word):
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/lornally/keyios.git", .exact("26.12.5+1")),
+    .package(url: "https://github.com/lornally/keyios.git", from: "1.0.0"),
     // 本地开发：.package(path: "/Users/xxx/keyios")
 ],
 targets: [
@@ -79,7 +79,7 @@ icon(for: "脑图")                     // 按图标名取 SVG，不按关键词
 
 iOS 目标编译时 `icons` 自动取 `ios.yaml`，macOS 取 `macos.yaml`，调用方不用传平台。
 
-SPM 只认三段 semver，所以 tag 形如 `v26.12.5+1`（`+1` 是构建号）。锁版本用 `.exact`；`from:` 在同一天有多个构建时只会选到第一个。
+tag 形如 `1.0.2`，最后一段是递增的构建号；SPM 用 `from: "1.0.0"` 会自动取到最新构建。
 
 ## 4. Ruby
 

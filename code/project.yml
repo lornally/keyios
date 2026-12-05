@@ -10,7 +10,8 @@ options:
 
 packages:
   Cat:
-    path: ..
+    url: https://github.com/lornally/teadog.git
+    from: "1.0.0"
 
 targets:
   Keyios:

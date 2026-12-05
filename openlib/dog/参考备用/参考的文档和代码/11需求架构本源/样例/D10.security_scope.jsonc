@@ -1,5 +1,0 @@
-{
-  // key = 文件完整路径 (str); value = security-scoped 凭证 (str, base64 文本)
-  // 链接 / 授权 / recent 三路凭证同存 (RD13); 文件移动后按老凭证 re-key 到新路径
-  "/Users/me/工作/xxx.dog": "base64编码的scoped凭证"
-}

@@ -1,32 +1,49 @@
 #!/usr/bin/env bash
 #
-# cat 库发版: 生成数据 → 改版本号 → 提交 → 打 tag → 推送.
+# cat 库发版: 生成数据 → 算版本号 → 提交 → 打 tag → 推送.
 #
-#   openlib/cat/tools/release.sh 0.1.1
-#   openlib/cat/tools/release.sh 0.1.1 --dry-run   只生成和改版本号, 不提交/打 tag/推送
+#   openlib/cat/部署/release.sh
+#   openlib/cat/部署/release.sh --dry-run   只生成和改版本号, 不提交/打 tag/推送
 #
-# 三种语言共用一个 tag: pip/Ruby 从 git 拉, SPM 认 tag.
+# 版本: 年.月.日 + 全局递增号, 如 26.12.5.1.
+# tag 用 semver 的 build metadata 承载递增号: v26.12.5+1 (SPM 只认三段).
 set -euo pipefail
 
 usage() {
-    echo "用法: $0 <版本号> [--dry-run]" >&2
-    echo "  例: $0 0.1.1" >&2
+    echo "用法: $0 [--dry-run]" >&2
     exit 1
 }
 
-[[ $# -ge 1 ]] || usage
-ver="${1#v}"
 dry=0
-[[ "${2:-}" == "--dry-run" ]] && dry=1
-
-[[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
-    echo "版本号要形如 0.1.1: $ver" >&2
-    exit 1
-}
-tag="v$ver"
+case "${1:-}" in
+    "") ;;
+    --dry-run) dry=1 ;;
+    *) usage ;;
+esac
 
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$root"
+
+versions="$(python3 - <<'PY'
+import re
+import subprocess
+from datetime import date
+
+tags = subprocess.run(
+    ["git", "tag", "-l"], check=True, capture_output=True, text=True
+).stdout.split()
+builds = []
+for t in tags:
+    m = re.fullmatch(r"v\d+\.\d+\.\d+\+(\d+)", t)
+    if m:
+        builds.append(int(m.group(1)))
+n = max(builds, default=0) + 1
+d = date.today()
+prefix = f"{d.year % 100}.{d.month}.{d.day}"
+print(f"{prefix}.{n} v{prefix}+{n}")
+PY
+)"
+read -r ver tag <<< "$versions"
 
 if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
     echo "tag $tag 已存在" >&2
@@ -38,10 +55,11 @@ if ! git diff --cached --quiet; then
     exit 1
 fi
 
+echo "==> 版本 $ver, tag $tag"
 echo "==> 生成数据"
-python3 openlib/cat/tools/build.py
+python3 openlib/cat/部署/build.py
 
-echo "==> 改版本号 $ver"
+echo "==> 改版本号"
 python3 - "$ver" <<'PY'
 import re
 import sys

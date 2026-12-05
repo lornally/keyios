@@ -50,7 +50,7 @@ cp openlib/cat/macos.yaml openlib/cat/macos-dark.yaml
 
 1. `key.yaml` 不动。
 2. 跑 build。build 自动读取所有 `*.yaml`（除 `key.yaml`），校验每个主题都完整覆盖 `key.yaml` 的图标名。
-3. Python/Ruby 数据从 `macos.yaml` 生成；Swift 只生成 `macos.yaml` 和 `ios.yaml` 两套，按编译平台选。新主题只做覆盖校验，要真正发布再在 `tools/build.py` 加输出。
+3. Python/Ruby 数据从 `macos.yaml` 生成；Swift 只生成 `macos.yaml` 和 `ios.yaml` 两套，按编译平台选。新主题只做覆盖校验，要真正发布再在 `部署/build.py` 加输出。
 
 ## 2. 数据维护
 
@@ -126,14 +126,14 @@ ruby/
 
 1. 新建 `xxx/`，目录名用纯拉丁（避免被打包工具坑）。
 2. 写该语言的包描述和数据入口，公开名固定（参考 `ruby/lib/cat.rb`）。
-3. 在 `tools/build.py` 加 `写xxx(关键词表, 图标表)`，并在 `__main__` 调用。
+3. 在 `部署/build.py` 加 `写xxx(关键词表, 图标表)`，并在 `__main__` 调用。
 4. 跑 build，提交生成的数据文件。
 
 ## 4. 生成
 
 ```sh
 python3 -m pip install pyyaml        # 只需一次
-python3 openlib/cat/tools/build.py   # 在仓库根执行
+python3 openlib/cat/部署/build.py   # 在仓库根执行
 ```
 
 生成并入库：
@@ -158,32 +158,34 @@ python3 openlib/cat/tools/build.py   # 在仓库根执行
 一条命令：
 
 ```sh
-openlib/cat/tools/release.sh 0.1.1
+openlib/cat/部署/release.sh
 ```
 
-脚本做：跑 build 生成数据 → 改 `pyproject.toml`、`cat.gemspec` 的版本号 → 提交数据改动 → 打 tag `v0.1.1` → push 提交和 tag。
+版本自动算：年.月.日 + 全局递增号，如 `26.12.5.1`；tag 是 `v26.12.5+1`。SPM 只认三段 semver，所以递增号放在 `+` 后面，Python/Ruby 的包版本用四段。
+
+脚本做：跑 build 生成数据 → 改 `pyproject.toml`、`cat.gemspec` 的版本号 → 提交数据改动 → 打 tag → push 提交和 tag。
 
 脚本只提交数据和版本号；build.py、文档等代码改动请先单独提交。
 
-只看会生成什么、不提交不推送：`openlib/cat/tools/release.sh 0.1.1 --dry-run`。
+只看会生成什么、不提交不推送：`openlib/cat/部署/release.sh --dry-run`。
 
-前提：暂存区不能有别的改动，tag 不能已存在。
+前提：暂存区不能有别的改动。
 
 三种语言共用一个 tag：pip/Ruby 从 git 拉，SPM 认 tag；SPM 不读 `Package.swift` 的版本号。
 
 消费方锁版本：
 
 ```sh
-pip install "git+https://github.com/lornally/keyios.git@v0.1.1#subdirectory=openlib/cat/python"
+pip install "git+https://github.com/lornally/keyios.git@v26.12.5+1#subdirectory=openlib/cat/python"
 ```
 
 ```swift
-.package(url: "https://github.com/lornally/keyios.git", from: "0.1.1")
+.package(url: "https://github.com/lornally/keyios.git", .exact("26.12.5+1"))
 ```
 
 ```ruby
 # Gemfile
-gem "cat", git: "https://github.com/lornally/keyios.git", tag: "v0.1.1", glob: "openlib/cat/ruby/*.gemspec"
+gem "cat", git: "https://github.com/lornally/keyios.git", tag: "v26.12.5+1", glob: "openlib/cat/ruby/*.gemspec"
 ```
 
 ## 6. 不要做
@@ -193,7 +195,7 @@ gem "cat", git: "https://github.com/lornally/keyios.git", tag: "v0.1.1", glob: "
 - 不要在 SVG 里写字体指定（`font-family` / `font-face` / `font:`）；不能假定用户系统有该字体。
 - `key.yaml` 和主题 yaml 的增删改要公告。
 - 生成的 Python/Swift/Ruby 代码要提交，别人实际依赖的是这些生成代码。
-- 中文名的目录/文件名不参与编译，不要被代码引用。
+- 中文名的目录/文件名不要被 Python/Swift/Ruby 包代码引用（它们不参与编译）。
 
 ## 7. 改动总流程
 

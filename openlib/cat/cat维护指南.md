@@ -21,8 +21,8 @@ mm: 脑图
 
 图标名 → SVG，一对一；每个平台/主题一个文件。目前有：
 
-- `macos.yaml` —— 基础主题，Python/Swift/Ruby 数据都从它生成。
-- `ios.yaml` —— 样例，目前内容与 `macos.yaml` 相同，按需替换。
+- `macos.yaml` —— 基础主题，Python/Ruby 数据从它生成，macOS 上的 Swift 也用它。
+- `ios.yaml` —— iOS 主题，iOS 上的 Swift 自动用它；目前内容与 `macos.yaml` 相同，按需替换。
 
 还可以加 `macos-dark.yaml` 等。
 
@@ -41,17 +41,16 @@ mm: 脑图
 2. 为什么关键词表不写成 `图标名: [关键词1, 关键词2]`：
    - 这种写法无法保证关键词唯一。关键词不唯一时，它对应的 svg 会变成随机选择。
 
-### 1.4 新增平台/主题（以 ios.yaml 为样例）
+### 1.4 新增主题（以 macos-dark.yaml 为例）
 
 ```sh
-cp openlib/cat/macos.yaml openlib/cat/ios.yaml
-# 然后把 ios.yaml 首行改成:
-# iOS 平台的图标: 图标名 → SVG.
+cp openlib/cat/macos.yaml openlib/cat/macos-dark.yaml
+# 首行注释改成对应主题
 ```
 
 1. `key.yaml` 不动。
 2. 跑 build。build 自动读取所有 `*.yaml`（除 `key.yaml`），校验每个主题都完整覆盖 `key.yaml` 的图标名。
-3. 目前 Python/Swift/Ruby 数据只从 `macos.yaml` 生成；其它主题只做覆盖校验。要发布某主题的数据包，在 `tools/build.py` 加对应输出。
+3. Python/Ruby 数据从 `macos.yaml` 生成；Swift 只生成 `macos.yaml` 和 `ios.yaml` 两套，按编译平台选。新主题只做覆盖校验，要真正发布再在 `tools/build.py` 加输出。
 
 ## 2. 数据维护
 
@@ -103,7 +102,7 @@ mm: 脑图
   - 公开名：`关键词`、`图标`
 - Swift
   - 包描述 `Package.swift` 在**仓库根**，target 指 `openlib/cat/swift/Sources/Cat`
-  - 手写 `Cat.swift`，生成 `Data.swift`
+  - 手写 `Cat.swift`，生成 `Data.swift`（macos/ios 两套图标，iOS 编译时自动选 ios）
   - 公开名：`keywords`、`icons`、`icon(for:)`
 - Ruby
   - 包描述 `ruby/cat.gemspec`
@@ -140,7 +139,7 @@ python3 openlib/cat/tools/build.py   # 在仓库根执行
 生成并入库：
 
 - `python/cat/_data.py` —— Python 数据
-- `swift/Sources/Cat/Data.swift` —— Swift 数据
+- `swift/Sources/Cat/Data.swift` —— Swift 数据（macos + ios）
 - `ruby/lib/cat/data.rb` —— Ruby 数据
 - `图标清单.md` —— 完整图标/关键词对照表
 
@@ -156,55 +155,36 @@ python3 openlib/cat/tools/build.py   # 在仓库根执行
 
 ## 5. 发版
 
-Python、Ruby 的包版本写在各自配置里；SPM 只认 git tag，不读 `Package.swift` 的版本号。
+一条命令：
 
-下面以 `0.1.0` → `0.1.1` 为例。
+```sh
+openlib/cat/tools/release.sh 0.1.1
+```
 
-1. 改版本号：
+脚本做：跑 build 生成数据 → 改 `pyproject.toml`、`cat.gemspec` 的版本号 → 提交数据改动 → 打 tag `v0.1.1` → push 提交和 tag。
 
-   ```toml
-   # python/pyproject.toml
-   version = "0.1.1"
-   ```
+脚本只提交数据和版本号；build.py、文档等代码改动请先单独提交。
 
-   ```ruby
-   # ruby/cat.gemspec
-   spec.version = "0.1.1"
-   ```
+只看会生成什么、不提交不推送：`openlib/cat/tools/release.sh 0.1.1 --dry-run`。
 
-2. 提交所有改动（含生成物）。
+前提：暂存区不能有别的改动，tag 不能已存在。
 
-3. 打 tag 前先看现有 tag：
+三种语言共用一个 tag：pip/Ruby 从 git 拉，SPM 认 tag；SPM 不读 `Package.swift` 的版本号。
 
-   ```sh
-   git tag                      # 本地 tag
-   git ls-remote --tags origin  # 远程 tag
-   git fetch --tags             # 同步
+消费方锁版本：
 
-   # v0.1.1 已存在就换下一个版本号，如 v0.1.2
-   ```
+```sh
+pip install "git+https://github.com/lornally/keyios.git@v0.1.1#subdirectory=openlib/cat/python"
+```
 
-4. 打并推送 tag：
+```swift
+.package(url: "https://github.com/lornally/keyios.git", from: "0.1.1")
+```
 
-   ```sh
-   git tag v0.1.1
-   git push origin v0.1.1
-   ```
-
-5. 消费方锁这个版本：
-
-   ```sh
-   pip install "git+https://github.com/lornally/keyios.git@v0.1.1#subdirectory=openlib/cat/python"
-   ```
-
-   ```swift
-   .package(url: "https://github.com/lornally/keyios.git", from: "0.1.1")
-   ```
-
-   ```ruby
-   # Gemfile
-   gem "cat", git: "https://github.com/lornally/keyios.git", tag: "v0.1.1", glob: "openlib/cat/ruby/*.gemspec"
-   ```
+```ruby
+# Gemfile
+gem "cat", git: "https://github.com/lornally/keyios.git", tag: "v0.1.1", glob: "openlib/cat/ruby/*.gemspec"
+```
 
 ## 6. 不要做
 
@@ -218,5 +198,4 @@ Python、Ruby 的包版本写在各自配置里；SPM 只认 git tag，不读 `P
 ## 7. 改动总流程
 
 1. 改 YAML，见第 2 节。
-2. 跑 build，见第 4 节。
-3. 发版，见第 5 节。
+2. 发版（脚本会自动跑 build），见第 5 节。

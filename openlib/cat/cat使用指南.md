@@ -77,6 +77,8 @@ keywords["mm"].flatMap { icons[$0] }  // 关键词 → SVG
 icon(for: "脑图")                     // 按图标名取 SVG，不按关键词
 ```
 
+iOS 目标编译时 `icons` 自动取 `ios.yaml` 的数据，macOS 用 `macos.yaml`；调用代码不变。
+
 ## 4. Ruby
 
 ```ruby

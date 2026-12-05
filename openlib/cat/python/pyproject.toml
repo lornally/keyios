@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cat"
-version = "0.1.0"
+version = "26.12.5.1"
 description = "icon 关键词标准: key.yaml + macos.yaml 的 Python 数据包"
 
 [tool.setuptools]

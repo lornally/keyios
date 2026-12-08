@@ -62,7 +62,10 @@ xcrun devicectl list devices --json-output "$DEVLIST" >/dev/null 2>&1 || {
   exit 1
 }
 # 输出 "<UDID> <devicectl identifier>"; DEVICE 可指定其中任意一个。
+# 只挑真正连上的物理机: devicectl 会一直列着配对过但不在场的旧设备
+# (state=unavailable), xcodebuild 看不到它, 选它只会在后面报一串 destination 错误。
 DEVICE_INFO=$(python3 -I - "$DEVLIST" "${DEVICE:-}" <<'PY'
+import datetime
 import json
 import sys
 
@@ -70,25 +73,55 @@ with open(sys.argv[1]) as f:
     devices = json.load(f)["result"]["devices"]
 
 want = (sys.argv[2] if len(sys.argv) > 2 else "").lower()
+在线 = {"connected", "available"}
+
+
+def 上次连接(conn):
+    t = conn.get("lastConnectionDate")
+    if not isinstance(t, (int, float)):
+        return ""
+    # CFAbsoluteTime: 2001-01-01 起的秒数
+    x = datetime.datetime(2001, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(seconds=t)
+    return x.astimezone().strftime("%Y-%m-%d %H:%M")
+
+
+found = []
 for d in devices:
-    hw = d.get("hardwareProperties") or {}
+    props = d.get("properties") or {}
+    hw = props.get("hardware") or d.get("hardwareProperties") or {}
     udid = hw.get("udid") or ""
     ident = d.get("identifier") or ""
     if (hw.get("reality") or "").lower() == "simulated" or not udid:
         continue
     if want and want not in (udid.lower(), ident.lower()):
         continue
-    print(udid, ident)
-    break
+    conn = props.get("connection") or {}
+    state = str(conn.get("state") or "").lower()
+    name = (props.get("state") or {}).get("name") or "iPhone"
+    found.append((udid, ident, state, name, 上次连接(conn)))
+
+usable = [x for x in found if x[2] in 在线]
+if usable:
+    print(usable[0][0], usable[0][1])
+    sys.exit(0)
+
+if not found:
+    print(f"没找到真机 (DEVICE={sys.argv[2] or '未指定'})。", file=sys.stderr)
+else:
+    print("找到已配对的设备, 但现在没连上:", file=sys.stderr)
+    for udid, _ident, state, name, last in found:
+        print(
+            f"  {name} ({udid}): {state or '未知'}"
+            + (f", 上次连接 {last}" if last else ""),
+            file=sys.stderr,
+        )
+    print('插上数据线, 解锁 iPhone 并点"信任"; 或让 iPhone 和 Mac 连同一个 Wi-Fi 后重试。', file=sys.stderr)
+sys.exit(3)
 PY
-) || { echo "解析设备列表失败。" >&2; exit 1; }
+) || exit 1
 
 BUILD_DEVICE=${DEVICE_INFO%% *}
 RUN_DEVICE=${DEVICE_INFO#* }
-if [[ -z "$BUILD_DEVICE" ]]; then
-  echo "没找到真机 (DEVICE=${DEVICE:-未指定})。插上 iPhone, 解锁, 点\"信任\"再来。" >&2
-  exit 1
-fi
 echo "==> 真机 $BUILD_DEVICE"
 
 echo "==> 构建 ($CONFIG)"

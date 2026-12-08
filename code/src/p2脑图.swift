@@ -18,6 +18,8 @@ struct 脑图V: View {
   let 日记: 日记
   /// 从列表新建进来时, 直接编辑这一行 (原文行号)
   var 聚焦行: Int? = nil
+  /// 点节点里的链接时, 由列表页把目标文件推进同一个导航栈
+  var 打开文件: (String) -> Void = { _ in }
 
   // ── 状态 ──
   @State private var 树: [脑图节点] = []
@@ -44,6 +46,7 @@ struct 脑图V: View {
   /// 进编辑前这一行是不是 ● 折叠的; 编辑时临时展开, 退出后还原
   @State private var 编辑前折叠 = false
   @State private var 保存出错: String?
+  @State private var 链接出错: String?
   @State private var 搜索 = ""
   @State private var 待滚: String?
   @State private var 撤销栈: [String] = []
@@ -144,6 +147,16 @@ struct 脑图V: View {
       Button("好", role: .cancel) {}
     } message: {
       Text(保存出错 ?? "")
+    }
+    .alert(
+      "打不开链接",
+      isPresented: Binding(
+        get: { 链接出错 != nil },
+        set: { if !$0 { 链接出错 = nil } })
+    ) {
+      Button("好", role: .cancel) {}
+    } message: {
+      Text(链接出错 ?? "")
     }
   }
 
@@ -531,7 +544,7 @@ struct 脑图V: View {
 
   private func 显示内容(_ 行: 行项) -> some View {
     let 顶层 = 行.层 == 0
-    let 正 = Text(行.节点.正文)
+    let 正 = 正文文本(行)
       .font(顶层 ? .headline : .body)  // 17pt: 顶层加粗, 正文常规
       .foregroundStyle(正文颜色(行))
 
@@ -556,6 +569,61 @@ struct 脑图V: View {
         折叠徽(行)
       }
     }
+    .environment(\.openURL, OpenURLAction { 处理链接($0) })
+  }
+
+  // MARK: - 链接
+
+  /// 正文 → Text。链接是两端附缀 (dog 规则), 画虚线; 点击走 openURL 截住。
+  private func 正文文本(_ 行: 行项) -> Text {
+    let 正文 = 行.节点.正文
+    let 链接们 = dog解析.链接们(正文)
+    guard !链接们.isEmpty else { return Text(正文) }
+
+    var 出 = AttributedString()
+    var 到 = 正文.startIndex
+    for 链接 in 链接们 {
+      出 += AttributedString(正文[到..<链接.范围.lowerBound])
+      var 段 = AttributedString(链接.文)
+      if let url = 链接URL(链接.目标) { 段.link = url }
+      段.foregroundColor = 正文颜色(行)
+      段.underlineStyle = Text.LineStyle(pattern: .dash, color: 行.色)
+      出 += 段
+      到 = 链接.范围.upperBound
+    }
+    出 += AttributedString(正文[到...])
+    return Text(出)
+  }
+
+  /// 给 SwiftUI Text 认的 URL; 真正的打开动作在环境里的 openURL 做。
+  private func 链接URL(_ 目标: String) -> URL? {
+    var 组件 = URLComponents()
+    组件.scheme = "keyios-dog"
+    组件.host = "open"
+    组件.queryItems = [URLQueryItem(name: "name", value: 目标)]
+    return 组件.url
+  }
+
+  private func 处理链接(_ url: URL) -> OpenURLAction.Result {
+    guard url.scheme == "keyios-dog",
+      let 名 = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+        .queryItems?.first(where: { $0.name == "name" })?.value,
+      !名.isEmpty
+    else { return .systemAction }
+    打开链接文件(名)
+    return .handled
+  }
+
+  /// 链接是同一个日记目录里的另一个 .dog; 存在才跳。
+  private func 打开链接文件(_ 目标: String) {
+    let 名 = 目标.hasSuffix(".dog") ? String(目标.dropLast(4)) : 目标
+    guard let 文件url else { return }
+    let 文件 = 文件url.deletingLastPathComponent().appendingPathComponent(名 + ".dog")
+    guard FileManager.default.fileExists(atPath: 文件.path) else {
+      链接出错 = "找不到 \(名).dog。"
+      return
+    }
+    打开文件(名)
   }
 
   @ViewBuilder

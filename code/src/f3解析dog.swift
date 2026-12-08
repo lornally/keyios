@@ -9,7 +9,8 @@ import Cat
 // 纯函数, 不碰 UI / 磁盘 —— 所以能拿 swiftc 单独编译对拍.
 //
 // 和 macOS 版的有意差异:
-//   * 框词/链接暂不做独立样式, 留在正文里 —— 宁可原样显示, 也不把内容吞掉;
+//   * 框词暂不做独立样式, 留在正文里 —— 宁可原样显示, 也不把内容吞掉;
+//   * 链接也不拆走, 但另给 链接们() 让展示层画虚线、接点击;
 //   * 只拆两类已经有 UI 的修饰符: 时间戳 → 时间(灰字), 图标词 → 图标(小胶囊).
 // ============================================================================
 
@@ -21,6 +22,16 @@ enum dog解析 {
     var 折叠: Set<String>
     /// 规范化后的原文 (换行统一成 \n, 去 BOM)。写回按它的行号改。
     var 原文: String
+  }
+
+  /// 正文里的一个链接 (RD12 / RD20 §2.4)。
+  struct 链接: Equatable, Sendable {
+    /// 展示文本: 裸链接原样; 链接组去掉中括号。
+    let 文: String
+    /// 目标磁盘文件名, 带 .dog (链接组里的空格按磁盘规则转成 `_`)。
+    let 目标: String
+    /// 在传入正文里的范围, 展示层拿它画虚线。
+    let 范围: Range<String.Index>
   }
 
   /// 文本 → 树. 左右子树按显示顺序接成一条 (详情页是顺序列表).
@@ -348,6 +359,43 @@ enum dog解析 {
     guard let 末 = 内.split(whereSeparator: \.isWhitespace).last else { return false }
     return 是链接(String(末))
   }
+
+  /// 正文里的链接 (RD12 / RD20 §2.4): 链接是两端附缀, 夹在正文中间的 `.dog` 不算.
+  /// 规则和 拆两端 的边界一致 —— 从头尾各扫一串非正文词.
+  static func 链接们(_ 文本: String) -> [链接] {
+    let 词们 = 分词(文本)
+    guard !词们.isEmpty else { return [] }
+
+    var 头 = 0
+    while 头 < 词们.count, 词们[头].类 != .文 { 头 += 1 }
+    var 尾 = 词们.count
+    while 尾 > 头, 词们[尾 - 1].类 != .文 { 尾 -= 1 }
+
+    return 词们.enumerated().compactMap { k, 词 in
+      guard 词.类 == .链, k < 头 || k >= 尾 else { return nil }
+      let 是组 = 词.文.hasPrefix("[") && 词.文.hasSuffix("]")
+      let 内 = 是组 ? String(词.文.dropFirst().dropLast()) : 词.文
+      return 链接(文: 内, 目标: 磁盘名(内), 范围: 词.范围)
+    }
+  }
+
+  /// 链接名 → 磁盘文件名 (s9text.x2_): 日期和时刻先收成 `日期-时刻`,
+  /// 空格/斜杠/冒号/制表等一律换 `_`, 再去掉首尾空白和点.
+  private static func 磁盘名(_ 文本: String) -> String {
+    let ns = 文本 as NSString
+    let 收 = 日期时刻粘连.stringByReplacingMatches(
+      in: 文本, range: NSRange(location: 0, length: ns.length), withTemplate: "$1-$2")
+    let 换 = 收.map { c -> Character in
+      switch c {
+      case "/", "\\", ":", "\n", "\r", "\t", "\u{0}", " ": "_"
+      default: c
+      }
+    }
+    return String(换).trimmingCharacters(in: CharacterSet(charactersIn: " ."))
+  }
+
+  private static let 日期时刻粘连 = try! NSRegularExpression(
+    pattern: "(\\d{2}-\\d{1,2}-\\d{1,2}) (\\d{1,2}:\\d{1,2})(?=[\\s_/]|$)")
 
   private static let 戳正则 = try! NSRegularExpression(
     pattern: "^(?:\(时间戳模式))$")

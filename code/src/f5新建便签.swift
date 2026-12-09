@@ -12,13 +12,13 @@ enum 新建便签 {
 
   struct 错误: Error { let 说明: String }
 
-  static func 今天() async throws -> (文件名: String, 行: Int) {
+  static func 今天() async throws -> (文件名: String, 行: Int, 文件: URL, 文本: String) {
     try await Task.detached(priority: .userInitiated) {
       try 现在()
     }.value
   }
 
-  private static func 现在() throws -> (文件名: String, 行: Int) {
+  private static func 现在() throws -> (文件名: String, 行: Int, 文件: URL, 文本: String) {
     guard let 目录 = 日记读取.目录() else {
       throw 错误(说明: "找不到 iCloud 日记目录。")
     }
@@ -28,7 +28,7 @@ enum 新建便签 {
 
     guard FileManager.default.fileExists(atPath: 文件.path) else {
       try dog写回.写(时间, 到: 文件)
-      return (名, 0)
+      return (名, 0, 文件, 时间)
     }
 
     guard let 原文 = try? String(contentsOf: 文件, encoding: .utf8) else {
@@ -46,7 +46,7 @@ enum 新建便签 {
       结果 = 插
     }
     try dog写回.写(结果.文本, 到: 文件)
-    return (名, 结果.行)
+    return (名, 结果.行, 文件, 结果.文本)
   }
 
   private static func 今天文件名(_ 日: Date = Date(), 历: Calendar = .current) -> String {

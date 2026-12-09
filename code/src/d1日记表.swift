@@ -33,6 +33,13 @@ struct 日记: Identifiable, Hashable {
   /// 底部筛选按它匹配; 文件名不在里面, 由筛选时另外看。
   var 搜索: String = ""
 
+  /// 读表时读到的全文。详情页直接解析它, 不再为了打开一篇去碰 iCloud
+  /// (那一下可能等 iCloud 下载很久)。没读到的行是 nil, 详情页才回退到读盘。
+  var 全文: String? = nil
+
+  /// 磁盘上的文件。读表时顺手记下, 详情页写回用, 省一次目录探测。
+  var 文件: URL? = nil
+
   /// Identifiable要求的标识,
   /// 这里就是getter只读计算属性, 现在的写法是“零成本的别名”：值仍然只有一份，就在 文件名 里。
   var id: String { 文件名 }

@@ -63,8 +63,22 @@ enum 日记读取 {
   enum 读表事件: Sendable {
     /// 目录列完了: 这些文件可以马上画成一行行空壳 (只有名字/日期, 摘要待填)
     case 名单([文件项])
-    /// 某一篇读完了: 把摘要和全文检索串填进那一行
-    case 读到一篇(名: String, 摘要: [String], 修改日: Date?, 搜索: String)
+    /// 某一篇读完了: 把摘要和全文检索串填进那一行。
+    /// 全文和文件一起带着, 详情页点开时直接解析, 不用再读一次 iCloud。
+    case 读到一篇(
+      名: String, 摘要: [String], 修改日: Date?, 搜索: String,
+      全文: String?, 文件: URL?)
+  }
+
+  /// 同步阻塞的读盘放到 GCD 上。Swift 并发的线程池只有几根线程, 几十篇一起等
+  /// iCloud 下载会把池子占满; 点开详情页的装载就得排队, 表现成"点开很久才出来"。
+  /// GCD 会为阻塞调用补线程, 详情页自己的读能马上开始。
+  static func 在后台<T: Sendable>(_ 做: @escaping @Sendable () -> T) async -> T {
+    await withCheckedContinuation { 续 in
+      DispatchQueue.global(qos: .userInitiated).async {
+        续.resume(returning: 做())
+      }
+    }
   }
 
   /// 遍历目录, 每个 .dog 整篇读进内存并解析 (日记都很小), 取前 3 个一级节点当摘要。
@@ -100,22 +114,28 @@ enum 日记读取 {
 
     // 子任务只负责"读一篇 -> 算摘要和检索串"; 往表里放仍在当前任务做, 不用加锁。
     await withTaskGroup(
-      of: (名: String, 摘要: [String], 修改日: Date?, 搜索: String).self
+      of: (名: String, 摘要: [String], 修改日: Date?, 搜索: String, 全文: String?, 文件: URL?).self
     ) { 组 in
       for (文件, 项) in zip(文件们, 项们) {
         组.addTask {
           // 读不出来(还没从 iCloud 下载下来/编码不对)也照样收录, 摘要空着 ——
           // 不然一篇没下载的日记会从列表里消失, 用户以为丢了。
-          let 文本 = try? String(contentsOf: 文件, encoding: .utf8)
+          // 读盘放 GCD: 这一下可能要等 iCloud 下载, 不能占着 Swift 并发池。
+          let 文本 = await 日记读取.在后台 {
+            try? String(contentsOf: 文件, encoding: .utf8)
+          }
           let 值 = 文本.map { dog解析.解析($0) }
-          return (项.名, 值.map(摘要) ?? [], 项.修改日, 值.map(搜索) ?? "")
+          return (项.名, 值.map(摘要) ?? [], 项.修改日, 值.map(搜索) ?? "", 文本, 文件)
         }
       }
 
       // 谁先读完谁先报, 所以列表是一行一行填出来的
-      for await (名, 摘要, 修改日, 搜索) in 组 {
-        表[名] = 日记(文件名: 名, 摘要: 摘要, 修改日: 修改日, 搜索: 搜索)
-        事件?(.读到一篇(名: 名, 摘要: 摘要, 修改日: 修改日, 搜索: 搜索))
+      for await (名, 摘要, 修改日, 搜索, 全文, 文件) in 组 {
+        表[名] = 日记(
+          文件名: 名, 摘要: 摘要, 修改日: 修改日, 搜索: 搜索, 全文: 全文, 文件: 文件)
+        事件?(
+          .读到一篇(
+            名: 名, 摘要: 摘要, 修改日: 修改日, 搜索: 搜索, 全文: 全文, 文件: 文件))
       }
     }
     return 表

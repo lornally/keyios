@@ -878,11 +878,25 @@ struct 脑图V: View {
 
   // MARK: - 从磁盘装载
 
-  /// 目录探测和读文件都可能等 iCloud, 整体扔到后台线程 (和 根V 同一套路).
+  /// 优先用列表已经读到的全文: 点开一篇不再碰 iCloud, 不会再等一次下载。
+  /// 没有全文(列表还没读到/读失败)才回退到读盘; 读盘放 GCD, 不占 Swift 并发池。
   private func 装载() async {
     let 名 = 日记.文件名
-    let 结果 = await Task.detached(priority: .userInitiated) {
+    let 已读 = 日记.全文
+    let 已知文件 = 日记.文件
+    let 列表修改日 = 日记.修改日
+    let 结果 = await 日记读取.在后台 {
       () -> (值: dog解析.结果?, 错: String?, 文件: URL?) in
+      if let 已读 {
+        // 列表读完之后, 文件可能又被 Mac 那边改过; 修改时间没变才用内存里的快照。
+        let 现修改日 = 已知文件.flatMap {
+          (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?
+            .contentModificationDate
+        }
+        if 列表修改日 == nil || 现修改日 == 列表修改日 {
+          return (dog解析.解析(已读), nil, 已知文件)
+        }
+      }
       guard let 目录 = 日记读取.目录() else {
         return (nil, "找不到 iCloud 日记目录。\n真机要先登录 iCloud 并打开 iCloud Drive。", nil)
       }
@@ -891,7 +905,7 @@ struct 脑图V: View {
         return (nil, "读不到 \(文件.lastPathComponent)。\n可能还没从 iCloud 下载下来。", 文件)
       }
       return (dog解析.解析(文本), nil, 文件)
-    }.value
+    }
 
     if let 值 = 结果.值 {
       文件url = 结果.文件

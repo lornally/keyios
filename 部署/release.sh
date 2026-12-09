@@ -13,8 +13,8 @@
 # 前提: App ID cn.isuyu.keyios 已在后台开好 iCloud + CloudDocuments,
 #       并且 App Store Connect 里已经建了同名 app 记录。
 set -euo pipefail
-# 脚本归档在 部署/ 里, 工程 (project.yml) 在上一级
-cd "$(dirname "$0")/.."
+# 脚本归档在 部署/ 里, 工程 (project.yml) 在 ../code
+cd "$(dirname "$0")/../code"
 
 PROJECT=Keyios
 SCHEME=Keyios

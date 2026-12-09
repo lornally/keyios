@@ -8,8 +8,8 @@
 # 截图落在 code/shots/, 不进版本库 (见 .gitignore)。
 #
 set -euo pipefail
-# 脚本归档在 部署/ 里, 工程 (project.yml) 在上一级
-cd "$(dirname "$0")/.."
+# 脚本归档在 部署/ 里, 工程 (project.yml) 在 ../code
+cd "$(dirname "$0")/../code"
 
 PROJECT=Keyios
 SCHEME=Keyios

@@ -16,8 +16,8 @@
 #   make.sh  = 模拟器 (读 Mac 上真实 iCloud 目录, 能测界面, 测不到 iCloud 容器)
 #   iphone.sh = 真机   (走真的 iCloud 容器, "第一次打开慢"只有这里能复现)
 set -euo pipefail
-# 脚本归档在 部署/ 里, 工程 (project.yml) 在上一级
-cd "$(dirname "$0")/.."
+# 脚本归档在 部署/ 里, 工程 (project.yml) 在 ../code
+cd "$(dirname "$0")/../code"
 
 PROJECT=Keyios
 SCHEME=Keyios

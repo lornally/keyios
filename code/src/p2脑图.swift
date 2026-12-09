@@ -781,7 +781,9 @@ struct 脑图V: View {
       撤销栈.append(原文本)
     }
     do {
+      let 写起 = Date()
       try dog写回.写(新文本, 到: 文件url)
+      打点.慢("写回 \(日记.文件名)", 写起)
     } catch {
       if 记 { 撤销栈.removeLast() }
       保存出错 = "写盘失败: \(error.localizedDescription)"
@@ -885,8 +887,9 @@ struct 脑图V: View {
     let 已读 = 日记.全文
     let 已知文件 = 日记.文件
     let 列表修改日 = 日记.修改日
+    let 起 = Date()
     let 结果 = await 日记读取.在后台 {
-      () -> (值: dog解析.结果?, 错: String?, 文件: URL?) in
+      () -> (值: dog解析.结果?, 错: String?, 文件: URL?, 来源: String) in
       if let 已读 {
         // 列表读完之后, 文件可能又被 Mac 那边改过; 修改时间没变才用内存里的快照。
         let 现修改日 = 已知文件.flatMap {
@@ -894,29 +897,40 @@ struct 脑图V: View {
             .contentModificationDate
         }
         if 列表修改日 == nil || 现修改日 == 列表修改日 {
-          return (dog解析.解析(已读), nil, 已知文件)
+          return (dog解析.解析(已读), nil, 已知文件, "缓存")
         }
       }
       guard let 目录 = 日记读取.目录() else {
-        return (nil, "找不到 iCloud 日记目录。\n真机要先登录 iCloud 并打开 iCloud Drive。", nil)
+        return (nil, "找不到 iCloud 日记目录。\n真机要先登录 iCloud 并打开 iCloud Drive。", nil, "磁盘")
       }
       let 文件 = 目录.appendingPathComponent(名 + ".dog")
+      let 读起 = Date()
       guard let 文本 = try? String(contentsOf: 文件, encoding: .utf8) else {
-        return (nil, "读不到 \(文件.lastPathComponent)。\n可能还没从 iCloud 下载下来。", 文件)
+        return (nil, "读不到 \(文件.lastPathComponent)。\n可能还没从 iCloud 下载下来。", 文件, "磁盘")
       }
-      return (dog解析.解析(文本), nil, 文件)
+      let 读毫秒 = 打点.毫秒(读起)
+      if 读毫秒 >= 300 {
+        let 状 =
+          (try? 文件.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]))?
+          .ubiquitousItemDownloadingStatus?.rawValue ?? "?"
+        打点.记(String(format: "读磁盘 %@ 慢: %.0f ms, 状态=%@", 名, 读毫秒, 状))
+      }
+      return (dog解析.解析(文本), nil, 文件, "磁盘")
     }
 
+    let 总毫秒 = 打点.毫秒(起)
     if let 值 = 结果.值 {
       文件url = 结果.文件
       应用(值)
       加载 = .完成
+      打点.记(String(format: "打开 %@ %@ 总 %.0f ms", 名, 结果.来源, 总毫秒))
       if let 聚焦行, let 目标 = 按源行找(聚焦行, 在: 树) {
         开始编辑(目标.id)
         待滚 = 目标.id
       }
     } else {
       加载 = .失败(结果.错 ?? "未知错误")
+      打点.记(String(format: "打开 %@ 失败: %@ (总 %.0f ms)", 名, 结果.错 ?? "未知", 总毫秒))
     }
   }
 

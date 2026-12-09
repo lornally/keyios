@@ -76,27 +76,38 @@ struct 根V: View {
     是否在装 = true
     defer { 是否在装 = false }
 
+    let 起 = Date()
+
     // 目录探测和读文件都可能等 iCloud, 都扔到后台线程。
     // Task.detached 而不是普通 Task: 普通 Task 会继承主线程, 照样卡界面。
+    let 目录起 = Date()
     let 目录 = await Task.detached(priority: .userInitiated) {
       // 目录只问一次 —— url(forUbiquityContainerIdentifier:) 第一次会很慢
       日记读取.目录()
     }.value
+    let 目录毫秒 = 打点.毫秒(目录起)
 
     guard let 目录 else {
       目录ok = false
       出错 = "找不到 iCloud 容器 \(日记读取.容器id)。\n真机要先登录 iCloud 并打开 iCloud Drive。"
+      打点.记(String(format: "找不到 iCloud 目录: 探测 %.0f ms", 目录毫秒))
       return
     }
     目录ok = true
 
     // 边读边报: 名单先到 -> 列表先摆出所有行; 之后读一篇填一行, 不等全部读完
+    let 读起 = Date()
     let 结果 = await Task.detached(priority: .userInitiated) { () -> [String: 日记] in
       await 日记读取.读表(目录: 目录) { 事件 in
         // 回调在后台线程, 改界面要回主线程
         Task { @MainActor in 处理(事件) }
       }
     }.value
+    let 读毫秒 = 打点.毫秒(读起)
+    打点.记(
+      String(
+        format: "读表完成 %d 篇: 目录 %.0f ms, 读完 %.0f ms, 总 %.0f ms",
+        结果.count, 目录毫秒, 读毫秒, 打点.毫秒(起)))
 
     if 结果.isEmpty {
       表 = [:]  // 文件删光了: 别留旧行

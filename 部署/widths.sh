@@ -10,9 +10,9 @@
 # 你想在 Device Hub 里手动戳哪台都行。
 #
 set -euo pipefail
-# 脚本归档在 部署/ 里, 工程 (project.yml) 在上一级; HERE 留着找同目录的 make.sh
+# 脚本归档在 部署/ 里, 工程 (project.yml) 在 ../code; HERE 留着找同目录的 make.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
-cd "$HERE/.."
+cd "$HERE/../code"
 
 BUNDLE_ID=cn.isuyu.keyios
 APP=".build/DerivedData/Build/Products/Debug-iphonesimulator/Keyios.app"

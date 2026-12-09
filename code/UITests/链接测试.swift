@@ -30,6 +30,8 @@ final class 链接测试: XCTestCase {
       11:00 普通行
       12:00 缺 没了.dog
       09:00 带图标 裸链.dog done
+      08:00 这是一段很长的文字用来测试多行节点换行以后文字和下面那条暗线之间的距离是不是太近了 裸链.dog
+      07:00 这是一段很长的文字用来测试多行节点没有链接时文字和下面那条暗线之间的距离会不会太近
       """.write(
         to: 目录.appendingPathComponent("主.dog"), atomically: true, encoding: .utf8)
     try "08:00 裸链内部".write(

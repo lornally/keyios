@@ -397,6 +397,8 @@ struct 脑图V: View {
   /// 左轴样式：缩进 + 竖向主干；横向底线直接用 List 自带的分隔线。
   private func 轴行(_ 行: 行项) -> some View {
     内容(行)
+      // 多行节点没有这个内边距时, 最后一行会直接贴住下面的分隔线
+      .padding(.vertical, Theme.间距.s4)
       .padding(.leading, Theme.间距.s24 * 2 + CGFloat(行.层) * Theme.间距.s24)  // 折叠列 + 缩进
       // 行内容撑满系统默认行高, 竖线才能从行顶连到行底的分隔线
       .frame(maxWidth: .infinity, minHeight: 默认行高, alignment: .leading)
@@ -489,6 +491,7 @@ struct 脑图V: View {
       标记区(行)
       内容(行)
     }
+    .padding(.vertical, Theme.间距.s4)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
@@ -1204,7 +1207,7 @@ private struct 链接点线: TextRenderer {
       for run in line {
         if run[链接标.self] != nil {
           let 框 = run.typographicBounds
-          let y = 框.origin.y + 3.2  // 基线往下; 系统 underline 约 2.6
+          let y = 框.rect.maxY + 1  // 到字母下伸部以下再留 1pt, g 的尾巴不会压线
           var 线 = Path()
           线.move(to: CGPoint(x: 框.rect.minX, y: y))
           线.addLine(to: CGPoint(x: 框.rect.maxX, y: y))

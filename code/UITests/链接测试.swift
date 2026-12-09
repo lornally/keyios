@@ -29,6 +29,7 @@ final class 链接测试: XCTestCase {
       10:14 中间 裸链.dog 不算链接
       11:00 普通行
       12:00 缺 没了.dog
+      09:00 带图标 裸链.dog done
       """.write(
         to: 目录.appendingPathComponent("主.dog"), atomically: true, encoding: .utf8)
     try "08:00 裸链内部".write(

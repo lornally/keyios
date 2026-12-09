@@ -548,17 +548,21 @@ struct 脑图V: View {
       .font(顶层 ? .headline : .body)  // 17pt: 顶层加粗, 正文常规
       .foregroundStyle(正文颜色(行))
 
-    return HStack(alignment: .firstTextBaseline, spacing: 0) {
-      // 时间只做前缀, 和正文拼成同一段文字 —— 折行才会从内容左边对齐
-      // 不额外加 lineSpacing: 用系统字体的默认行高, 和备忘录正文一致。
-      if let 时间 = 行.节点.时间 {
+    // 时间只做前缀, 和正文拼成同一段文字 —— 折行才会从内容左边对齐
+    // 不额外加 lineSpacing: 用系统字体的默认行高, 和备忘录正文一致。
+    let 文本: Text
+    if let 时间 = 行.节点.时间 {
+      文本 =
         Text(时间 + "  ")
-          .font(.footnote)  // 13pt
-          .monospacedDigit()
-          .foregroundStyle(时间颜色(行)) + 正
-      } else {
-        正
-      }
+        .font(.footnote)  // 13pt
+        .monospacedDigit()
+        .foregroundStyle(时间颜色(行)) + 正
+    } else {
+      文本 = 正
+    }
+
+    return HStack(alignment: .firstTextBaseline, spacing: 0) {
+      文本视图(文本, 颜色: 行.色)
       if let 图标 = 行.节点.图标 {
         // 一行可以有多个图标词 (盘上空格隔开), 各画一个小胶囊
         ForEach(Array(图标.split(separator: " ").enumerated()), id: \.offset) { _, 词 in
@@ -572,27 +576,40 @@ struct 脑图V: View {
     .environment(\.openURL, OpenURLAction { 处理链接($0) })
   }
 
+  @ViewBuilder
+  private func 文本视图(_ 文本: Text, 颜色: Color) -> some View {
+    if #available(iOS 18.0, *) {
+      文本.textRenderer(链接点线(颜色: 颜色))
+    } else {
+      文本
+    }
+  }
+
   // MARK: - 链接
 
-  /// 正文 → Text。链接是两端附缀 (dog 规则), 画虚线; 点击走 openURL 截住。
+  /// 正文 → Text。链接是两端附缀 (dog 规则), 画点线; 点击走 openURL 截住。
   private func 正文文本(_ 行: 行项) -> Text {
     let 正文 = 行.节点.正文
     let 链接们 = dog解析.链接们(正文)
     guard !链接们.isEmpty else { return Text(正文) }
 
-    var 出 = AttributedString()
+    var 出 = Text("")
     var 到 = 正文.startIndex
     for 链接 in 链接们 {
-      出 += AttributedString(正文[到..<链接.范围.lowerBound])
-      var 段 = AttributedString(链接.文)
-      if let url = 链接URL(链接.目标) { 段.link = url }
-      段.foregroundColor = 正文颜色(行)
-      段.underlineStyle = Text.LineStyle(pattern: .dash, color: 行.色)
-      出 += 段
+      出 = 出 + Text(正文[到..<链接.范围.lowerBound])
+      var 属 = AttributedString(链接.文)
+      if let url = 链接URL(链接.目标) { 属.link = url }
+      属.foregroundColor = 正文颜色(行)
+      var 段 = Text(属).customAttribute(链接标())
+      if #unavailable(iOS 18.0) {
+        // iOS 17: 用系统点线; iOS 18+ 由 链接点线 自绘, 好控制离文字的距离。
+        段 = 段.underline(true, pattern: .dot, color: 行.色)
+      }
+      出 = 出 + 段
       到 = 链接.范围.upperBound
     }
-    出 += AttributedString(正文[到...])
-    return Text(出)
+    出 = 出 + Text(正文[到...])
+    return 出
   }
 
   /// 给 SwiftUI Text 认的 URL; 真正的打开动作在环境里的 openURL 做。
@@ -1169,6 +1186,35 @@ private struct 行项: Identifiable {
   /// 本行分隔线的左起点：一级从轴开始；其余让出圆角，接在主干拐弯后面
   var 分隔线起点: CGFloat {
     层 == 0 ? Theme.脑图.轴x + Theme.间距.s24 : 主干x + Theme.脑图.折角
+  }
+}
+
+// MARK: - 链接点线 (iOS 18+)
+
+/// 标记链接 run, 给 链接点线 找出来画线。
+private struct 链接标: TextAttribute, Hashable {}
+
+/// 自绘链接下面的点线: 系统 underline 的位置跟着字体固定, 这里能决定离文字多远。
+@available(iOS 18.0, *)
+private struct 链接点线: TextRenderer {
+  let 颜色: Color
+
+  func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
+    for line in layout {
+      for run in line {
+        if run[链接标.self] != nil {
+          let 框 = run.typographicBounds
+          let y = 框.origin.y + 3.2  // 基线往下; 系统 underline 约 2.6
+          var 线 = Path()
+          线.move(to: CGPoint(x: 框.rect.minX, y: y))
+          线.addLine(to: CGPoint(x: 框.rect.maxX, y: y))
+          ctx.stroke(
+            线, with: .color(颜色),
+            style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [0.1, 2.8]))
+        }
+        ctx.draw(run)
+      }
+    }
   }
 }
 

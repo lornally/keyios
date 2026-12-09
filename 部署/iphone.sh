@@ -62,10 +62,9 @@ xcrun devicectl list devices --json-output "$DEVLIST" >/dev/null 2>&1 || {
   exit 1
 }
 # 输出 "<UDID> <devicectl identifier>"; DEVICE 可指定其中任意一个。
-# 只挑真正连上的物理机: devicectl 会一直列着配对过但不在场的旧设备
-# (state=unavailable), xcodebuild 看不到它, 选它只会在后面报一串 destination 错误。
+# list 里的 connection.state 会滞后 (明明连着却写 disconnected), 所以这里只选设备,
+# 真正能不能用交给下面对单个设备的 device info details 判断。
 DEVICE_INFO=$(python3 -I - "$DEVLIST" "${DEVICE:-}" <<'PY'
-import datetime
 import json
 import sys
 
@@ -73,19 +72,6 @@ with open(sys.argv[1]) as f:
     devices = json.load(f)["result"]["devices"]
 
 want = (sys.argv[2] if len(sys.argv) > 2 else "").lower()
-在线 = {"connected", "available"}
-
-
-def 上次连接(conn):
-    t = conn.get("lastConnectionDate")
-    if not isinstance(t, (int, float)):
-        return ""
-    # CFAbsoluteTime: 2001-01-01 起的秒数
-    x = datetime.datetime(2001, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(seconds=t)
-    return x.astimezone().strftime("%Y-%m-%d %H:%M")
-
-
-found = []
 for d in devices:
     props = d.get("properties") or {}
     hw = props.get("hardware") or d.get("hardwareProperties") or {}
@@ -95,27 +81,10 @@ for d in devices:
         continue
     if want and want not in (udid.lower(), ident.lower()):
         continue
-    conn = props.get("connection") or {}
-    state = str(conn.get("state") or "").lower()
-    name = (props.get("state") or {}).get("name") or "iPhone"
-    found.append((udid, ident, state, name, 上次连接(conn)))
-
-usable = [x for x in found if x[2] in 在线]
-if usable:
-    print(usable[0][0], usable[0][1])
+    print(udid, ident)
     sys.exit(0)
 
-if not found:
-    print(f"没找到真机 (DEVICE={sys.argv[2] or '未指定'})。", file=sys.stderr)
-else:
-    print("找到已配对的设备, 但现在没连上:", file=sys.stderr)
-    for udid, _ident, state, name, last in found:
-        print(
-            f"  {name} ({udid}): {state or '未知'}"
-            + (f", 上次连接 {last}" if last else ""),
-            file=sys.stderr,
-        )
-    print('插上数据线, 解锁 iPhone 并点"信任"; 或让 iPhone 和 Mac 连同一个 Wi-Fi 后重试。', file=sys.stderr)
+print(f"没找到真机 (DEVICE={sys.argv[2] or '未指定'})。", file=sys.stderr)
 sys.exit(3)
 PY
 ) || exit 1
@@ -123,6 +92,19 @@ PY
 BUILD_DEVICE=${DEVICE_INFO%% *}
 RUN_DEVICE=${DEVICE_INFO#* }
 echo "==> 真机 $BUILD_DEVICE"
+
+# 已配对 ≠ 现在能用。不先拦一下, xcodebuild 只会甩一串 destination 错误。
+DEVICE_DETAILS=$(xcrun devicectl device info details --device "$BUILD_DEVICE" 2>&1) || {
+  echo "$DEVICE_DETAILS" >&2
+  echo "读不到设备信息。" >&2
+  exit 1
+}
+if ! grep -q "Device State: connected" <<<"$DEVICE_DETAILS"; then
+  echo "设备 $BUILD_DEVICE 现在连不上:" >&2
+  grep -E "Device State|Pairing State|Last Connection Date" <<<"$DEVICE_DETAILS" >&2 || true
+  echo '插上数据线, 解锁 iPhone 并点"信任"。无线调试要先在 USB 连接时打开 "Connect via network" (Xcode > Window > Devices and Simulators)。' >&2
+  exit 1
+fi
 
 echo "==> 构建 ($CONFIG)"
 xcodebuild -project "$PROJECT.xcodeproj" -scheme "$SCHEME" -configuration "$CONFIG" \
@@ -154,6 +136,7 @@ if ! LAUNCH_OUT=$(xcrun devicectl device process launch --terminate-existing \
      这一步要联网验证, ppq.apple.com 要能通 (国内网络可能要代理)
   3. 再跑一次 ./部署/iphone.sh, 或直接点桌面图标
 找不到"开发者App": 重启手机再看; 还是没有就是 iOS 的坑, 先用 TestFlight 测。
+如果信任时弹"无法验证服务器信息": 让手机先切蜂窝网络 (关 Wi-Fi/代理), 信任完再切回 Wi-Fi。
 EOF
   else
     echo "启动失败, 看上面的原始错误。" >&2

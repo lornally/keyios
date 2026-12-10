@@ -92,6 +92,67 @@ final class 交互测试: XCTestCase {
     add(截图)
   }
 
+  /// 左二待办框: 点一下循环一次状态, 每下都写回 .dog。
+  func test待办框循环和落盘() throws {
+    _ = 进详情页()
+    let 文件 = 目录.appendingPathComponent("交互测试.dog")
+
+    let 行 = app.cells.containing(
+      NSPredicate(format: "label CONTAINS %@", "要做的事情")
+    ).firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 5), "找不到要做的事情")
+    var 框 = 行.buttons["列表"].firstMatch
+    XCTAssertTrue(框.waitForExistence(timeout: 5), "找不到待办框")
+
+    let 期望 = [("待办", "未办框"), ("持续", "进行框"), ("暂缓", "暂缓框"), ("完成", "已办框")]
+    for (状态, 词) in 期望 {
+      框.tap()
+      XCTAssertTrue(行.buttons[状态].waitForExistence(timeout: 5), "点完应该是\(状态)")
+      if 状态 == "待办" {
+        let 图 = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        图.name = "待办框-待办"
+        图.lifetime = .keepAlways
+        add(图)
+      }
+      let 文本 = try String(contentsOf: 文件, encoding: .utf8)
+      XCTAssertTrue(文本.contains(词), "\(状态)没写回: \(文本)")
+      框 = 行.buttons[状态].firstMatch
+    }
+
+    // 第五下: 完成 → 列表, 框词删掉。
+    框.tap()
+    XCTAssertTrue(行.buttons["列表"].waitForExistence(timeout: 5), "第五下应回到列表")
+    let 文本 = try String(contentsOf: 文件, encoding: .utf8)
+    for 词 in ["未办框", "进行框", "暂缓框", "已办框"] {
+      XCTAssertFalse(文本.contains(词), "列表状态不该残留\(词): \(文本)")
+    }
+
+    // 列表样式也要有左二待办框。
+    框 = 行.buttons["列表"].firstMatch
+    框.tap()
+    XCTAssertTrue(行.buttons["待办"].waitForExistence(timeout: 5))
+    let 样式 = app.buttons.matching(
+      NSPredicate(format: "label == %@", "列表")
+    ).allElementsBoundByIndex.first { $0.frame.minY > 500 }
+    XCTAssertNotNil(样式, "找不到底部的列表样式按钮")
+    样式?.tap()
+    XCTAssertTrue(行.buttons["待办"].waitForExistence(timeout: 5), "列表样式丢了待办框")
+    let 图 = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    图.name = "待办框-列表样式"
+    图.lifetime = .keepAlways
+    add(图)
+
+    // 重开 app: 状态从磁盘读回来。
+    app.terminate()
+    app.launch()
+    _ = 进详情页()
+    let 重开行 = app.cells.containing(
+      NSPredicate(format: "label CONTAINS %@", "要做的事情")
+    ).firstMatch
+    XCTAssertTrue(
+      重开行.buttons["待办"].waitForExistence(timeout: 5), "重开后待办状态丢了")
+  }
+
   /// 右滑滑出系统按钮, 点[增加缩进] = 缩进一格 (缩进写回文件)。
   func test右滑缩进() {
     _ = 进详情页()

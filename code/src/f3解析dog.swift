@@ -9,9 +9,9 @@ import Cat
 // 纯函数, 不碰 UI / 磁盘 —— 所以能拿 swiftc 单独编译对拍.
 //
 // 和 macOS 版的有意差异:
-//   * 框词暂不做独立样式, 留在正文里 —— 宁可原样显示, 也不把内容吞掉;
-//   * 链接也不拆走, 但另给 链接们() 让展示层画虚线、接点击;
-//   * 只拆两类已经有 UI 的修饰符: 时间戳 → 时间(灰字), 图标词 → 图标(小胶囊).
+//   * 拆三类有 UI 的修饰符: 时间戳 → 时间(灰字), 图标词 → 图标(小胶囊),
+//     框词 → 待办状态(左二待办框; 只留第一个, 其余从正文剥掉);
+//   * 链接不拆走, 但另给 链接们() 让展示层画虚线、接点击.
 // ============================================================================
 
 enum dog解析 {
@@ -203,7 +203,7 @@ enum dog解析 {
       let 源行 = 起始行 + i
       // 块节点: 这一行是占位符, 原文取块内容; 普通节点: 原文是去掉缩进/● 的行.
       let 原文 = 行块[源行].flatMap { 块[$0] } ?? String(正)
-      let (时间, 图标, 正文) = 拆两端(填块(String(正), 块))
+      let (时间, 图标, 正文, 待办) = 拆两端(填块(String(正), 块))
 
       let id = "n\(序号)"
       序号 += 1
@@ -212,7 +212,7 @@ enum dog解析 {
       let 父: Int? = 级 == 0 ? nil : (级 - 1 < 父栈.count ? 父栈[级 - 1] : nil)
       节点们.append(
         脑图节点(
-          id: id, 时间: 时间, 正文: 正文, 图标: 图标,
+          id: id, 时间: 时间, 正文: 正文, 图标: 图标, 待办: 待办,
           源行: 源行, 原文: 原文))
       父们.append(父)
       if 级 < 父栈.count { 父栈.removeSubrange(级...) }
@@ -265,24 +265,45 @@ enum dog解析 {
     }
   }
 
+  /// 框词 = 词表里、以"框"结尾、且能落到 5 个规范图标名之一的词.
+  private static func 是框词(_ tok: String) -> Bool {
+    tok.hasSuffix("框") && 图标词[tok].flatMap(待办状态.从图标名) != nil
+  }
+
   private static func 归类(_ tok: String) -> 词类 {
     if 是链接组(tok) || 是链接(tok) { return .链 }
     if 是时间戳(tok) { return .戳 }
-    if tok.hasSuffix("框") { return .框 }
-    if 图标词.contains(tok) { return .图 }
+    if 是框词(tok) { return .框 }
+    if 图标词[tok] != nil { return .图 }
     return .文
   }
 
-  /// 两端贪心吞修饰符 (修饰符 = 戳/框/图/链, 文是正文).
-  /// 返回 (时间, 图标, 正文). 框词和链接不拆走, 留在正文里.
-  private static func 拆两端(_ 文本: String) -> (String?, String?, String) {
-    let 词们 = 分词(文本)
-    guard !词们.isEmpty else { return (nil, nil, 文本.trimmingCharacters(in: 两端空白)) }
-
+  /// 两端扫到正文: 前缀区 [0,头), 尾缀区 [尾,count).
+  private static func 两端区(_ 词们: [词]) -> (头: Int, 尾: Int) {
     var 头 = 0
     while 头 < 词们.count, 词们[头].类 != .文 { 头 += 1 }
     var 尾 = 词们.count
     while 尾 > 头, 词们[尾 - 1].类 != .文 { 尾 -= 1 }
+    return (头, 尾)
+  }
+
+  /// 两端贪心吞修饰符 (修饰符 = 戳/框/图/链, 文是正文).
+  /// 返回 (时间, 图标, 正文, 待办). 链接不拆走, 留在正文里;
+  /// 多个框词只留第一个当状态, 但都从正文剥掉.
+  private static func 拆两端(
+    _ 文本: String
+  ) -> (String?, String?, String, 待办状态?) {
+    let 词们 = 分词(文本)
+    guard !词们.isEmpty else {
+      return (nil, nil, 文本.trimmingCharacters(in: 两端空白), nil)
+    }
+
+    // 单词节点: 整段是正文, 不认图标/框词 (RD20 §1.2); 时间戳/链接照认.
+    if 词们.count == 1, 词们[0].类 == .框 || 词们[0].类 == .图 {
+      return (nil, nil, 文本.trimmingCharacters(in: 两端空白), nil)
+    }
+
+    let (头, 尾) = 两端区(词们)
 
     // 时间: 两端修饰符区里的第一个戳; 日期 + 时刻两段 (26-8-9 5:03) 合成一个.
     var 时间位: [Int] = []
@@ -300,10 +321,33 @@ enum dog解析 {
     let 图标位 = (0..<头).filter { 词们[$0].类 == .图 } + (尾..<词们.count).filter { 词们[$0].类 == .图 }
     let 图标 = 图标位.isEmpty ? nil : 图标位.map { 词们[$0].文 }.joined(separator: " ")
 
-    // 正文: 原文去掉拆走的戳/图标. 框词、链接原样留着.
-    let 去 = Set(时间位 + 图标位)
+    // 框词: 第一个决定左二待办框的状态; 所有框词都不进正文.
+    let 框位 = (0..<头).filter { 词们[$0].类 == .框 } + (尾..<词们.count).filter { 词们[$0].类 == .框 }
+    let 待办 = 框位.first.flatMap { 框词状态(词们[$0].文) }
+
+    // 正文: 原文去掉拆走的戳/框/图标. 链接原样留着.
+    let 去 = Set(时间位 + 图标位 + 框位)
     let 正文 = 去.isEmpty ? 文本 : 去掉(文本, 词们: 词们, 位: 去)
-    return (时间, 图标, 正文.trimmingCharacters(in: 两端空白))
+    return (时间, 图标, 正文.trimmingCharacters(in: 两端空白), 待办)
+  }
+
+  /// 框词 → 状态 (别名先经词表落到规范图标名).
+  private static func 框词状态(_ 框词: String) -> 待办状态? {
+    图标词[框词].flatMap(待办状态.从图标名)
+  }
+
+  /// 本行第一个可点的框词 (和展示同一套两端规则). 写回时按它替换/删除.
+  static func 第一个框词(
+    _ 文本: String
+  ) -> (词: String, 范围: Range<String.Index>, 状态: 待办状态)? {
+    let 词们 = 分词(文本)
+    guard 词们.count > 1 else { return nil }  // 单词节点是正文
+    let (头, 尾) = 两端区(词们)
+    for (k, 词) in 词们.enumerated() where k < 头 || k >= 尾 {
+      guard 词.类 == .框, let 状态 = 框词状态(词.文) else { continue }
+      return (词.文, 词.范围, 状态)
+    }
+    return nil
   }
 
   /// 删掉指定 token; 顺带吃掉旁边一个分隔符, 免得留下双空格.
@@ -444,8 +488,8 @@ enum dog解析 {
     }
   }
 
-  // MARK: - 图标词表 (来自 cat 库的 key.yaml)
+  // MARK: - 词表 (来自 cat 库的 key.yaml)
 
-  /// 判定与 macOS 一致: 在表里且不以"框"结尾 = 图标; 以"框"结尾 = 框词 (可点击状态框).
-  private static let 图标词 = Set(Cat.keywords.keys)
+  /// 关键词 → 图标名. 在表里且不以"框"结尾 = 图标; 以"框"结尾且是状态框 = 框词.
+  private static let 图标词 = Cat.keywords
 }

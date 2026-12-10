@@ -409,9 +409,12 @@ struct 脑图V: View {
       .alignmentGuide(.listRowSeparatorLeading) { _ in 行.分隔线起点 }
       // 竖向主干：每行只画经过自己的祖先主干，画到行底；横向交给分隔线
       .overlay { 竖线(行) }
-      // 最左一列: 空白折叠气泡; 不能折叠的行留同宽空位
+      // 最左两列: 折叠气泡 + 待办框; 不能操作的行留同宽空位
       .overlay(alignment: .leading) {
-        折叠列(行)
+        HStack(spacing: 0) {
+          折叠列(行)
+          待办列(行)
+        }
       }
   }
 
@@ -491,6 +494,7 @@ struct 脑图V: View {
   private func 列表行(_ 行: 行项) -> some View {
     HStack(alignment: .top, spacing: Theme.间距.s8) {
       折叠列(行)
+      待办列(行)
       标记区(行)
       内容(行)
     }
@@ -516,6 +520,34 @@ struct 脑图V: View {
         .contentShape(Rectangle())
         .onTapGesture { 切换折叠(行.节点) }
         .accessibilityLabel(折叠中.contains(行.id) ? "展开" : "折叠")
+    } else {
+      Color.clear
+        .frame(width: Theme.间距.s24, height: Theme.间距.s24)
+    }
+  }
+
+  /// 左二: 待办框. 点一下: 列表 → 待办 → 持续 → 暂缓 → 完成 → 列表.
+  /// 编辑态整列隐藏 (本行和其他行都不响应, 和折叠列一致).
+  @ViewBuilder
+  private func 待办列(_ 行: 行项) -> some View {
+    if 编辑行id == nil {
+      Button { 切待办(行.节点) } label: {
+        if let 状态 = 行.节点.待办 {
+          Image(状态.图标名, bundle: CatAssets.bundle)
+            .resizable()
+            .frame(width: 20, height: 20)
+        } else {
+          // 列表(无框) = 圆点, 和未办框(空心方框)区分开.
+          Circle()
+            .fill(Color(uiColor: .tertiaryLabel))
+            .frame(width: 6, height: 6)
+        }
+      }
+      .buttonStyle(.plain)
+      .frame(width: Theme.间距.s24, height: Theme.间距.s24)
+      .contentShape(Rectangle())
+      .accessibilityLabel(行.节点.待办?.rawValue ?? "列表")
+      .accessibilityHint("切换待办状态")
     } else {
       Color.clear
         .frame(width: Theme.间距.s24, height: Theme.间距.s24)
@@ -741,6 +773,14 @@ struct 脑图V: View {
     // 折叠只在展示态做: 编辑行必须展开, 其他行也没有键盘目标。
     guard 编辑行id == nil, 节点.有子, let 行 = 节点.源行,
       let 新文本 = dog写回.切折叠(原文本, 行: 行)
+    else { return }
+    _ = 写入(新文本)
+  }
+
+  /// 点左二待办框: 改本行框词 → 写盘 → 重解析。写失败会弹错。
+  private func 切待办(_ 节点: 脑图节点) {
+    guard 编辑行id == nil, let 行 = 节点.源行, let 原文 = 节点.原文,
+      let 新文本 = dog写回.切待办(原文本, 行: 行, 原文: 原文)
     else { return }
     _ = 写入(新文本)
   }

@@ -4,6 +4,48 @@
 // 由 f3解析dog 从 .dog 文本造 (rules: openlib/dog/参考备用/设计归档/dog格式细节.md §6).
 // ============================================================================
 
+/// 待办状态 (dog 词表 5 态: 待办/持续/暂缓/完成; 列表 = 无框).
+enum 待办状态: String, Equatable, Sendable {
+  case 待办
+  case 持续
+  case 暂缓
+  case 完成
+
+  /// 写回原文用的规范框词 (点完归一, 见 RD20 §2.2).
+  var 规范词: String {
+    switch self {
+    case .待办: "未办框"
+    case .持续: "进行框"
+    case .暂缓: "暂缓框"
+    case .完成: "已办框"
+    }
+  }
+
+  /// 图标名 = 规范框词 (cat 的图标名). 当前只带这 4 个 imageset.
+  var 图标名: String { 规范词 }
+
+  /// 点一下的下一个状态; nil = 列表(无框).
+  var 下一个: 待办状态? {
+    switch self {
+    case .待办: .持续
+    case .持续: .暂缓
+    case .暂缓: .完成
+    case .完成: nil
+    }
+  }
+
+  /// 框词 → 状态. 别名先经 Cat.keywords 落到规范图标名, 再进这里.
+  static func 从图标名(_ 名: String) -> 待办状态? {
+    switch 名 {
+    case "未办框", "待定框": .待办
+    case "进行框": .持续
+    case "暂缓框": .暂缓
+    case "已办框": .完成
+    default: nil
+    }
+  }
+}
+
 struct 脑图节点: Identifiable, Equatable, Sendable {
 
   /// 稳定身份: 折叠、编辑焦点都认它。改正文不会变, 所以别拿正文当 id。
@@ -17,6 +59,9 @@ struct 脑图节点: Identifiable, Equatable, Sendable {
 
   /// 行尾图标词(ing / todo / done / !!), 显示成小胶囊; 没有就是 nil。
   var 图标: String? = nil
+
+  /// 本行第一个框词的状态 (左二待办框); nil = 列表(无框)。
+  var 待办: 待办状态? = nil
 
   /// 儿子, 按显示顺序。
   var 子: [脑图节点] = []

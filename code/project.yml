@@ -11,7 +11,7 @@ options:
 packages:
   Cat:
     url: ssh://git@github.com/lornally/teadog.git
-    from: "1.0.0"
+    from: "1.0.3"
 
 targets:
   Keyios:

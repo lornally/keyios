@@ -8,6 +8,7 @@
 // 数据: 按文件名从 iCloud 目录现读同名 .dog, 由 f3解析dog 解析成树。
 // ============================================================================
 
+import Cat
 import Observation
 import SwiftUI
 import UniformTypeIdentifiers
@@ -27,6 +28,8 @@ struct 脑图V: View {
   @State private var 加载: 载入状态 = .加载中
   @AppStorage("脑图样式") private var 样式名 = "脑图"
   @AppStorage("文字同色") private var 文字同色 = true
+  /// 图标高度跟正文一起随系统字号缩放 (cat 的图标是矢量资源)。
+  @ScaledMetric(relativeTo: .body) private var 图标高: CGFloat = 18
 
   private var 样式: 树样式 {
     get { 树样式(名称: 样式名) }
@@ -676,17 +679,30 @@ struct 脑图V: View {
     DispatchQueue.main.async { 焦点 = id }
   }
 
-  private func 图标徽(_ 文本: String, 色: Color) -> some View {
-    let (背景, 字色) = 图标配色(色)
-    return Text(文本)
-      .font(.caption2.weight(.semibold))
-      .tracking(0.5)
-      .foregroundStyle(字色)
-      .padding(.horizontal, 5)
-      .padding(.vertical, 1.5)
-      .background(RoundedRectangle(cornerRadius: 4.5).fill(背景))
-      .padding(.leading, 6)
-      .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+  @ViewBuilder
+  private func 图标徽(_ 词: String, 色: Color) -> some View {
+    if let 名 = Cat.keywords[词] {
+      // 图标来自 cat 包内的 asset catalog (见 demo/样例图标.swift)。
+      Image(名, bundle: CatAssets.bundle)
+        .resizable()
+        .scaledToFit()
+        .frame(width: 图标高, height: 图标高)
+        .padding(.leading, 6)
+        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
+        .accessibilityLabel(词)
+    } else {
+      // 词表里查不到 (理论上不会有): 退回原来的文字胶囊。
+      let (背景, 字色) = 图标配色(色)
+      Text(词)
+        .font(.caption2.weight(.semibold))
+        .tracking(0.5)
+        .foregroundStyle(字色)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 1.5)
+        .background(RoundedRectangle(cornerRadius: 4.5).fill(背景))
+        .padding(.leading, 6)
+        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+    }
   }
 
   private func 折叠徽(_ 行: 行项) -> some View {

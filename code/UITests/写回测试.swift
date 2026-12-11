@@ -186,13 +186,20 @@ final class 写回测试: XCTestCase {
     XCTAssertTrue(X.waitForExistence(timeout: 5), "重开后新节点没保存")
   }
 
+  /// 详情页底栏的按钮: 行里也有同名的"列表"待办按钮, 用 y 坐标取底部那个。
+  private func 底栏(_ 名称: String) -> XCUIElement? {
+    app.buttons.matching(NSPredicate(format: "label == %@", 名称))
+      .allElementsBoundByIndex.first { $0.frame.minY > 500 }
+  }
+
   /// 样式和上色记住上次选择。
   func test样式和上色记住() {
     进详情()
-    let 列表 = app.buttons["列表"].firstMatch
-    let 上色 = app.buttons["上色"].firstMatch
-    XCTAssertTrue(列表.waitForExistence(timeout: 5), "找不到列表样式")
-    XCTAssertTrue(上色.waitForExistence(timeout: 5), "找不到上色")
+    XCTAssertTrue(app.staticTexts["A"].waitForExistence(timeout: 10), "详情内容没出来")
+    guard let 列表 = 底栏("列表"), let 上色 = 底栏("上色") else {
+      XCTFail("找不到底栏按钮")
+      return
+    }
     列表.tap()
     上色.tap()
     XCTAssertTrue(列表.isSelected, "列表样式没选中")
@@ -202,16 +209,29 @@ final class 写回测试: XCTestCase {
     app.launchEnvironment["KEYIOS_RESET_PREFS"] = "0"
     app.launch()
     进详情()
-    XCTAssertTrue(app.buttons["列表"].firstMatch.isSelected, "重开后样式没记住")
-    XCTAssertFalse(app.buttons["上色"].firstMatch.isSelected, "重开后上色没记住")
+    XCTAssertTrue(app.staticTexts["A"].waitForExistence(timeout: 10), "重开后详情没出来")
+    guard let 列表2 = 底栏("列表"), let 上色2 = 底栏("上色") else {
+      XCTFail("重开后找不到底栏按钮")
+      return
+    }
+    XCTAssertTrue(列表2.isSelected, "重开后样式没记住")
+    XCTAssertFalse(上色2.isSelected, "重开后上色没记住")
   }
 
   /// 详情页搜索: 出结果, 点结果清搜索并回到节点。
   func test详情搜索跳回节点() {
     进详情()
+    // 等详情内容出来, 别在推入动画里点到列表页残留的搜索钮。
+    XCTAssertTrue(app.staticTexts["A"].waitForExistence(timeout: 10), "详情内容没出来")
+    // 和列表页一样: 平时是底栏的放大镜按钮, 点开才是输入框。
+    let 英 = app.buttons["Search"].firstMatch
+    let 中 = app.buttons["搜索"].firstMatch
+    let 按钮 = 英.waitForExistence(timeout: 3) ? 英 : 中
+    XCTAssertTrue(按钮.exists, "详情页没有搜索按钮")
+    按钮.tap()
+
     let 搜 = app.searchFields.firstMatch
-    XCTAssertTrue(搜.waitForExistence(timeout: 5), "详情页没有搜索框")
-    搜.tap()
+    XCTAssertTrue(搜.waitForExistence(timeout: 5), "详情页搜索框没出来")
     搜.typeText("B")
 
     let 结果 = app.buttons.matching(

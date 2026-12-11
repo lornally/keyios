@@ -29,9 +29,6 @@ enum Theme {
   /// 次要文字（摘要里的时间）：半透明白
   static let secondaryText = Color.white.opacity(0.70)
 
-  /// 底部浮动条的底色
-  static let barBackground = Color(white: 0.11)
-
   /// 待办状态图标的边长。详情页行首 checkbox 和汇总页共用这一个值。
   /// cat 的 SVG 是 24 viewBox 里画 16 的方框; 32 渲染出来约 21pt, 和提醒事项接近.
   static let 待办图标边长: CGFloat = 32

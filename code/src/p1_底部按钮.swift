@@ -46,22 +46,7 @@ struct Bar: ToolbarContent {
     //}
 
     // 🔍 搜索
-    //
-    // `DefaultToolbarItem(kind: .search)` 是 iOS 26 给的系统搜索条目：
-    // 平时是一个放大镜按钮，点开才展开成输入框贴着键盘（备忘录那套）。
-    //
-    // 它必须在 `ToolbarItemGroup` 的外面 —— 它是 ToolbarContent，
-    // 而 Group 里只收普通 View，塞进去编译不过。
-    // （iOS 17~25 没这个 API，用手画的顶上。）
-    if #available(iOS 26.0, *) {
-      DefaultToolbarItem(kind: .search, placement: .bottomBar)
-      ToolbarSpacer(.fixed, placement: .bottomBar)
-    } else {
-      BarButton {
-        Button(action: onSearch) { Image(systemName: "magnifyingglass") }
-        .accessibilityLabel("搜索")
-      }
-    }
+    底部搜索项(onSearch: onSearch)
 
     // 新建。用备忘录的写法, 把 + 让给"待办"筛选。
     BarButton {
@@ -108,6 +93,33 @@ struct Bar: ToolbarContent {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
+// 底部栏的搜索项 —— 列表页和详情页共用
+// ────────────────────────────────────────────────────────────────────────────
+// `DefaultToolbarItem(kind: .search)` 是 iOS 26 给的系统搜索条目：
+// 平时是一个放大镜按钮，点开才展开成输入框贴着键盘（备忘录那套）。
+//
+// 它必须在 `ToolbarItemGroup` 的外面 —— 它是 ToolbarContent，
+// 而 Group 里只收普通 View，塞进去编译不过。
+// （iOS 17~25 没这个 API，用手画的放大镜顶上。）
+// ────────────────────────────────────────────────────────────────────────────
+struct 底部搜索项: ToolbarContent {
+
+  var onSearch: () -> Void = {}
+
+  var body: some ToolbarContent {
+    if #available(iOS 26.0, *) {
+      DefaultToolbarItem(kind: .search, placement: .bottomBar)
+      ToolbarSpacer(.fixed, placement: .bottomBar)
+    } else {
+      BarButton {
+        Button(action: onSearch) { Image(systemName: "magnifyingglass") }
+          .accessibilityLabel("搜索")
+      }
+    }
+  }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
 // 底部条上的一个按钮 = 按钮本体 + 后面跟一个分隔
 // ────────────────────────────────────────────────────────────────────────────
 // 为什么要包一层：分隔符（ToolbarSpacer）是 **iOS 26 才有的 API**，
@@ -128,6 +140,28 @@ private struct BarButton<Label: View>: ToolbarContent {
     }
     if #available(iOS 26.0, *) {
       ToolbarSpacer(.fixed, placement: .bottomBar)
+    }
+  }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// 搜索框平时收成一个按钮 —— 列表页和详情页共用
+// ────────────────────────────────────────────────────────────────────────────
+// `.searchToolbarBehavior` 是 iOS 26 才加的 API。我们的最低支持版本是 iOS 17，
+// 所以在老系统上不能直接调用它，得用 `if #available` 判断。
+//
+// `ViewModifier` 就是"一段可复用的修饰"：写一次，以后想给别的视图加同样的行为
+// 就 `.modifier(MinimizedSearchField())`。这里包它纯粹是为了能塞进版本判断
+// （`if #available` 不能直接写在修饰符链中间）。
+// ────────────────────────────────────────────────────────────────────────────
+struct MinimizedSearchField: ViewModifier {
+
+  func body(content: Content) -> some View {
+    if #available(iOS 26.0, *) {
+      // minimize = 不用的时候把搜索框收成一个小按钮
+      content.searchToolbarBehavior(.minimize)
+    } else {
+      content  // iOS 17~25 没这个 API，原样返回
     }
   }
 }

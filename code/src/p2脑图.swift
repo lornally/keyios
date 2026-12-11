@@ -64,6 +64,7 @@ struct 脑图V: View {
   @State private var 保存出错: String?
   @State private var 链接出错: String?
   @State private var 搜索 = ""
+  @State private var 搜索中 = false
   @State private var 待滚: String?
   /// 汇总跳转后短暂高亮的那一行; 2 秒后自动清掉。
   @State private var 高亮行id: String?
@@ -136,22 +137,28 @@ struct 脑图V: View {
         }
       }
     }
-    // 编辑时用键盘上方的一整行快捷栏; 平时是底部控制条
+    // 编辑时用键盘上方的一整行快捷栏; 平时的底栏走系统 toolbar (见下)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if 编辑行id != nil {
         键盘快捷栏
-      } else if 加载 == .完成 {
-        控制条
       }
     }
     .navigationTitle(日记名f.缩写(日记.文件名))
     .navigationBarTitleDisplayMode(.inline)
-    .searchable(text: $搜索, prompt: "搜索节点")
+    .searchable(text: $搜索, isPresented: $搜索中, prompt: Text("搜索节点"))
+    .modifier(MinimizedSearchField())
+    // 和列表页同一套系统底栏: 搜索 + 五个控制项, 系统合成玻璃胶囊。
+    // 编辑态整条隐藏 (含收起的搜索钮), 只留键盘快捷栏。
+    .toolbar {
+      if 加载 == .完成 {
+        底部搜索项 { 搜索中 = true }
+        ToolbarItem(placement: .bottomBar) { 控制组 }
+      }
+    }
+    .toolbar(编辑中 ? .hidden : .visible, for: .bottomBar)
     .onChange(of: 搜索) { _, 新 in
       if !新.isEmpty, 编辑行id != nil { _ = 完成编辑() }
     }
-    // 列表页的系统底栏别跟到详情页来 (否则会多出一组 ···)
-    //.toolbar(.hidden, for: .bottomBar)
     .task { await 装载() }
     .background {
       摇一摇 { 摇一摇撤销() }
@@ -1257,11 +1264,21 @@ struct 脑图V: View {
     .accessibilityIdentifier("待办状态-\(状态.rawValue)")
   }
 
-  // MARK: - 底部控制条
+  // MARK: - 底部控制项
 
-  private var 控制条: some View {
-    HStack(spacing: Theme.间距.s8) {
-      styleSwitch
+  /// 底栏的五个控制。放在同一个 ToolbarItem 里, 系统和列表页一样合成一条玻璃胶囊。
+  /// 选中态和列表页的四个状态符号一致: 主色 + 20% 圆角底。
+  private var 控制组: some View {
+    HStack(spacing: 0) {
+      ForEach(树样式.allCases) { 项 in
+        Button {
+          样式 = 项
+        } label: {
+          小胶囊(项.名称, 选中: 样式 == 项)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(样式 == 项 ? .isSelected : [])
+      }
 
       Button {
         文字同色.toggle()
@@ -1274,44 +1291,43 @@ struct 脑图V: View {
       Button {
         全部折叠(true)
       } label: {
-        小胶囊("收起", 选中: false)
+        小图标("rectangle.compress.vertical")
       }
       .buttonStyle(.plain)
+      .accessibilityLabel("收起")
 
       Button {
         全部折叠(false)
       } label: {
-        小胶囊("展开", 选中: false)
+        小图标("rectangle.expand.vertical")
       }
       .buttonStyle(.plain)
-    }
-    .padding(Theme.间距.s4)
-    .background(Capsule().fill(Theme.barBackground))
-    .padding(.horizontal, Theme.间距.s16)  // 和正文的左右边距对齐
-    .padding(.bottom, Theme.间距.s8)
-  }
-
-  private var styleSwitch: some View {
-    HStack(spacing: Theme.间距.s4) {
-      ForEach(树样式.allCases) { 项 in
-        Button {
-          样式 = 项
-        } label: {
-          小胶囊(项.名称, 选中: 样式 == 项)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(样式 == 项 ? .isSelected : [])
-      }
+      .accessibilityLabel("展开")
     }
   }
 
   private func 小胶囊(_ 名称: String, 选中: Bool) -> some View {
     Text(名称)
-      .font(.footnote.weight(.medium))
-      .foregroundStyle(选中 ? Theme.accent : Color.white.opacity(0.55))
-      .padding(.horizontal, Theme.间距.s12)
-      .frame(minHeight: 28)  // 最小 28, 大字号时跟着文字长高, 不剪字
-      .background(Capsule().fill(选中 ? Theme.accent.opacity(0.15) : .clear))
+      .font(.body.weight(.medium))
+      .foregroundStyle(选中 ? Theme.accent : Theme.底部胶囊)
+      .padding(.horizontal, Theme.间距.s8)
+      .frame(minWidth: 36, minHeight: 30)  // 和列表页的符号按钮同高
+      .background {
+        if 选中 {
+          RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(Theme.accent.opacity(0.20))
+        }
+      }
+      .contentShape(Rectangle())
+  }
+
+  /// 收起/展开是动作, 不占选中态; 图标比两个字省宽度, 大字号下也不挤。
+  private func 小图标(_ 图: String) -> some View {
+    Image(systemName: 图)
+      .font(.body.weight(.medium))
+      .foregroundStyle(Theme.底部胶囊)
+      .frame(minWidth: 36, minHeight: 30)
+      .contentShape(Rectangle())
   }
 }
 

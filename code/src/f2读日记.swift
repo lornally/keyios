@@ -18,6 +18,11 @@ enum 日记读取 {
   /// 日记目录。找不到返回 nil (没登录 iCloud / 没开 iCloud Drive 时会这样)。
   static func 目录() -> URL? {
     #if targetEnvironment(simulator)
+      // UI 测试显式指定目录时直接用它; 目录可以还不存在 (新建时会创建),
+      // 这样才能测到"首次安装没有 diary 目录"的情况。
+      if let 测试 = ProcessInfo.processInfo.environment["KEYIOS_DIARY_DIR"] {
+        return URL(fileURLWithPath: 测试)
+      }
       // 模拟器里 ubiquity 容器要先在模拟器设置里登录 iCloud 才有;
       // 开发时没必要, 因为模拟器进程能直接读宿主机上的 iCloud Drive 目录。
       // (2026-11-14 实测: 能读到 45 个 .dog 文件)
@@ -37,10 +42,6 @@ enum 日记读取 {
     /// 模拟器会注入 SIMULATOR_HOST_HOME=/Users/xxx (实测);
     /// getpwuid 在模拟器里返回 nil, 不能用。
     private static func 宿主目录() -> URL? {
-      // UI 测试用: 给一个临时目录, 别碰真实的 iCloud 日记。
-      if let 测试 = ProcessInfo.processInfo.environment["KEYIOS_DIARY_DIR"] {
-        return URL(fileURLWithPath: 测试)
-      }
       guard let 家 = ProcessInfo.processInfo.environment["SIMULATOR_HOST_HOME"] else {
         return nil
       }

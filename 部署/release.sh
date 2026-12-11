@@ -25,7 +25,24 @@ ISSUER=0dba0a22-a772-40a8-98c9-46d2b083856c
 API_KEY="$HOME/.private_keys/AuthKey_${KEY_ID}.p8"
 
 VERSION="${VERSION:-1.0.0}"
-BUILD="${BUILD:-$(date +%Y%m%d%H%M)}"
+
+# 构建号: 每次构建从 git tag 领一个, 成功失败都算用掉。
+# tag 形如 ios-build-<数字>; 取已有最大值 + 1。
+# 没有 tag 时用当前时间戳打底 (保证比历史构建号大)。
+if [[ -z "${BUILD:-}" ]]; then
+  LAST=$(git tag -l 'ios-build-*' | sed -n 's/^ios-build-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+  BUILD=$(( ${LAST:-$(date +%Y%m%d%H%M)} + 1 ))
+fi
+TAG="ios-build-$BUILD"
+if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+  echo "==> build 号 $BUILD 已被 tag $TAG 占用; 换一个或删掉旧 tag" >&2
+  exit 1
+fi
+DIRTY=$(git status --porcelain | wc -l | tr -d ' ')
+git tag -a "$TAG" -m "iOS build $BUILD, version $VERSION, $(date '+%F %T')${DIRTY:+, dirty files: $DIRTY}"
+echo "==> build 号 $BUILD (tag $TAG${DIRTY:+, 工作区有 $DIRTY 个未提交改动})"
+echo "    同步 tag: git push origin $TAG"
+
 OUT=.build/release
 ARCHIVE="$OUT/Keyios.xcarchive"
 EXPORT="$OUT/export"

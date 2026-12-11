@@ -22,6 +22,8 @@ enum 新建便签 {
     guard let 目录 = 日记读取.目录() else {
       throw 错误(说明: "找不到 iCloud 日记目录。")
     }
+    // 首次安装时 diary 目录还不存在（Mac 版没在这台设备上建过），写入前先建。
+    try FileManager.default.createDirectory(at: 目录, withIntermediateDirectories: true)
     let 名 = 今天文件名()
     let 文件 = 目录.appendingPathComponent(名 + ".dog")
     let 时间 = 当前时间()

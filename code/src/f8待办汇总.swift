@@ -13,30 +13,19 @@
 // 每条汇总 = 节点正文 + 直接父/子上下文 (对齐 macOS 的 取祖孙节点: 只带一层)。
 // ============================================================================
 
-import Cat
-import Foundation
-
 enum 待办汇总 {
-
-  /// 汇总行下面带的一个上下文节点 (直接父 / 直接子)。
-  struct 上下文: Hashable {
-    let 时间: String?
-    let 正文: String
-
-    init?(节点: 脑图节点?) {
-      guard let 节点, !节点.正文.isEmpty else { return nil }
-      self.时间 = 节点.时间
-      self.正文 = 节点.正文
-    }
-  }
 
   struct 项: Identifiable {
     let 文件名: String
     let 源行: Int
     let 时间: String?
     let 正文: String
-    let 父: 上下文?
-    let 子: [上下文]
+    /// 这一行的原文 (不含缩进/●), 打钩写回用。
+    let 原文: String
+    /// 直接父节点的「时间 正文」; 顶层是 nil。
+    let 父: String?
+    /// 直接子节点的「时间 正文」。
+    let 子: [String]
 
     var id: String { "\(文件名)#\(源行)" }
   }
@@ -57,22 +46,9 @@ enum 待办汇总 {
     if let 待办 = 节点.待办 { return 待办 }
     guard let 图标 = 节点.图标 else { return nil }
     for 词 in 图标.split(separator: " ") {
-      if let 状态 = 行动图标状态(String(词)) { return 状态 }
+      if let 状态 = 待办状态.从行动图标词(String(词)) { return 状态 }
     }
     return nil
-  }
-
-  /// 尾缀行动图标词 → 状态。词先经 cat 词表落到规范图标名, 再认。
-  /// 平词 todo/done 在 dog 里是普通状态图标 (不是可点的框词), 这里只是读。
-  static func 行动图标状态(_ 词: String) -> 待办状态? {
-    guard let 名 = Cat.keywords[词] else { return nil }
-    switch 名 {
-    case "todo", "沙漏", "沙漏3": return .待办  // 待定/pending 并入待办 (同 待办状态.从图标名)
-    case "ing": return .持续
-    case "睡眠": return .暂缓
-    case "方格旗右杆": return .完成
-    default: return nil
-    }
   }
 
   // MARK: - 构建
@@ -95,8 +71,9 @@ enum 待办汇总 {
                 源行: 源行,
                 时间: 节点.时间,
                 正文: 节点.正文,
-                父: 上下文(节点: 父),
-                子: 节点.子.compactMap { 上下文(节点: $0) }))
+                原文: 节点.原文 ?? 节点.正文,
+                父: 上下文文本(父),
+                子: 节点.子.compactMap { 上下文文本($0) }))
           }
           收(节点.子, 父: 节点)
         }
@@ -109,5 +86,11 @@ enum 待办汇总 {
       }
     }
     return 块们
+  }
+
+  /// 上下文行 = 「时间 正文」; 空正文的节点不显示。
+  private static func 上下文文本(_ 节点: 脑图节点?) -> String? {
+    guard let 节点, !节点.正文.isEmpty else { return nil }
+    return [节点.时间, 节点.正文].compactMap { $0 }.joined(separator: " ")
   }
 }

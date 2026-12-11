@@ -357,6 +357,20 @@ enum dog解析 {
     return nil
   }
 
+  /// 本行第一个尾缀行动图标词 (todo/done/ing/hold...). 汇总页打钩时原位换词.
+  static func 第一个行动图标词(
+    _ 文本: String
+  ) -> (范围: Range<String.Index>, 状态: 待办状态)? {
+    let 词们 = 分词(文本)
+    guard 词们.count > 1 else { return nil }  // 单词节点是正文
+    let (头, 尾) = 两端区(词们)
+    for (k, 词) in 词们.enumerated() where k < 头 || k >= 尾 {
+      guard 词.类 == .图, let 状态 = 待办状态.从行动图标词(词.文) else { continue }
+      return (词.范围, 状态)
+    }
+    return nil
+  }
+
   /// 行首符号: 内容开头正好是 符号 + 空格. 返回状态和去掉这两个字符后的内容.
   static func 行首符号(_ 文本: String) -> (状态: 待办状态, 余: String)? {
     guard 文本.count >= 2 else { return nil }

@@ -25,42 +25,14 @@
 
 import SwiftUI
 
-/// 列表底部的快捷筛选。词表先按现有图标/框词写, dog 库定了再收紧。
-enum 列表筛选: String, CaseIterable {
-  case 待办
-  case 持续
-  case 暂缓
-  case 完成
-
-  /// 底栏用的行首符号, 和编辑态的行首符一致。
-  var 符号: String {
-    switch self {
-    case .待办: return "+"
-    case .持续: return "-"
-    case .暂缓: return "|"
-    case .完成: return "x"
-    }
-  }
-
-  /// 点这个符号时, 汇总视图看哪个状态。
-  var 对应状态: 待办状态 {
-    switch self {
-    case .待办: return .待办
-    case .持续: return .持续
-    case .暂缓: return .暂缓
-    case .完成: return .完成
-    }
-  }
-}
-
 struct Bar: ToolbarContent {
 
   /// 动作由外面（列表v）传进来。这叫"闭包参数" ——
   /// 相当于把"点了我该干嘛"当参数传，好测试也好复用。
-  var 筛选: 列表筛选? = nil
+  var 筛选: 待办状态? = nil
   var onSearch: () -> Void = {}
   var onNew: () -> Void = {}
-  var on筛选: (列表筛选?) -> Void = { _ in }
+  var on筛选: (待办状态?) -> Void = { _ in }
 
   // 四个筛选平铺。为什么不用 ForEach 循环：
   // `ForEach` 符合 `ToolbarContent` 是 iOS 27 SDK 才加的 API，
@@ -113,12 +85,12 @@ struct Bar: ToolbarContent {
 
   /// 点选中的再点一次 = 取消; 多选会互相顶掉。
   /// 选中 = 主色 + 圆角底, 常态 = 白色。
-  private func 符号按钮(_ 项: 列表筛选) -> some View {
+  private func 符号按钮(_ 项: 待办状态) -> some View {
     let 选中 = 筛选 == 项
     return Button {
       on筛选(选中 ? nil : 项)
     } label: {
-      Text(项.符号)
+      Text(String(项.符号))
         .font(.system(size: 17, weight: .semibold))
         .foregroundStyle(选中 ? Theme.accent : Theme.底部胶囊)
         .frame(minWidth: 36, minHeight: 30)

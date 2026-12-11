@@ -4,6 +4,8 @@
 // 由 f3解析dog 从 .dog 文本造 (rules: openlib/dog/参考备用/设计归档/dog格式细节.md §6).
 // ============================================================================
 
+import Cat
+
 /// 待办状态 (dog 词表 5 态: 待办/持续/暂缓/完成; 列表 = 无框).
 enum 待办状态: String, Sendable {
   case 待办
@@ -61,6 +63,29 @@ enum 待办状态: String, Sendable {
     case "进行框": .持续
     case "暂缓框": .暂缓
     case "已办框": .完成
+    default: nil
+    }
+  }
+
+  /// 尾缀平词的规范写法 (写回时原位替换用).
+  var 行动词: String {
+    switch self {
+    case .待办: "todo"
+    case .持续: "ing"
+    case .暂缓: "hold"
+    case .完成: "done"
+    }
+  }
+
+  /// 尾缀行动图标词 → 状态. 词先经 Cat.keywords 落到规范图标名.
+  /// 平词在 dog 里是普通状态图标 (不是可点的框词), 汇总页把它们和框词当同一状态轴.
+  static func 从行动图标词(_ 词: String) -> 待办状态? {
+    guard let 名 = Cat.keywords[词] else { return nil }
+    return switch 名 {
+    case "todo", "沙漏", "沙漏3": .待办  // 待定/pending 并入待办
+    case "ing": .持续
+    case "睡眠": .暂缓
+    case "方格旗右杆": .完成
     default: nil
     }
   }

@@ -10,6 +10,7 @@
 // 这一页还负责"当爹"：底部条上的搜索/新建、列表行的点击，都由它来响应。
 // ============================================================================
 
+import Cat
 import SwiftUI
 
 struct 列表v: View {
@@ -33,7 +34,7 @@ struct 列表v: View {
   @State private var 出错: 提示?
   @State private var 新建中 = false
   @State private var 待删: 日记?
-  @State private var 筛选: 列表筛选?
+  @State private var 筛选: 待办状态?
   /// 当前状态下跨文件的待办汇总 (只读)。筛选为空时是空数组。
   @State private var 汇总: [待办汇总.块] = []
   @State private var 显示回收站 = false
@@ -294,7 +295,8 @@ struct 列表v: View {
 
   // MARK: - 状态汇总 (选了状态时)
 
-  /// 跨文件按条聚合, 按来源文件分块。第一版只读: 点行回到原文定位, 不改状态。
+  /// 跨文件按条聚合, 按来源文件分块。
+  /// 点左边 checkbox 打钩 (完成 ⇄ 待办); 点行回原文定位, 不进编辑。
   @ViewBuilder
   private var 汇总列表: some View {
     if 显示块们.isEmpty {
@@ -307,11 +309,27 @@ struct 列表v: View {
         ForEach(显示块们) { 块 in
           Section {
             ForEach(块.项们) { 项 in
-              if let 日记 = 日记表[项.文件名] {
-                NavigationLink(
-                  value: 打开目标(日记: 日记, 聚焦行: 项.源行, 聚焦进编辑: false)
-                ) {
-                  汇总行V(项: 项, 状态: 筛选?.对应状态)
+              if let 日记 = 日记表[项.文件名], let 状态 = 筛选 {
+                HStack(alignment: .top, spacing: Theme.间距.s4) {
+                  Button {
+                    切状态(项)
+                  } label: {
+                    Image(状态.图标名, bundle: CatAssets.bundle)
+                      .resizable()
+                      .frame(width: 20, height: 20)
+                      .padding(.top, 1)
+                      .frame(width: 44, height: 44, alignment: .top)
+                  }
+                  .buttonStyle(.plain)
+                  .accessibilityLabel(状态 == .完成 ? "取消完成" : "标记完成")
+                  .accessibilityHint("改源文件的状态")
+                  .accessibilityIdentifier("汇总勾选-\(项.id)")
+
+                  NavigationLink(
+                    value: 打开目标(日记: 日记, 聚焦行: 项.源行, 聚焦进编辑: false)
+                  ) {
+                    汇总行V(项: 项)
+                  }
                 }
               }
             }
@@ -334,19 +352,38 @@ struct 列表v: View {
     return 汇总.compactMap { 块 in
       let 项们 = 块.项们.filter { 项 in
         项.正文.localizedCaseInsensitiveContains(searchText)
-          || (项.父?.正文.localizedCaseInsensitiveContains(searchText) ?? false)
-          || 项.子.contains { $0.正文.localizedCaseInsensitiveContains(searchText) }
+          || (项.父?.localizedCaseInsensitiveContains(searchText) ?? false)
+          || 项.子.contains { $0.localizedCaseInsensitiveContains(searchText) }
       }
       return 项们.isEmpty ? nil : 待办汇总.块(文件名: 块.文件名, 标题: 块.标题, 项们: 项们)
     }
   }
 
-  private func 重建汇总(_ 新: 列表筛选?) {
+  private func 重建汇总(_ 新: 待办状态?) {
     guard let 新 else {
       if !汇总.isEmpty { 汇总 = [] }
       return
     }
-    汇总 = 待办汇总.构建(日记们: 按日期排, 目标状态: 新.对应状态)
+    汇总 = 待办汇总.构建(日记们: 按日期排, 目标状态: 新)
+  }
+
+  /// 汇总行的 checkbox: 完成 ⇄ 待办, 写回源文件后重读。
+  private func 切状态(_ 项: 待办汇总.项) {
+    guard let 状态 = 筛选, let 日记 = 日记表[项.文件名], let 全文 = 日记.全文,
+      let 文件 = 日记.文件
+    else { return }
+    let 目标: 待办状态 = 状态 == .完成 ? .待办 : .完成
+    Task {
+      // ponytail: 用列表快照写; 要防 Mac 同时改, 再加 mtime/内容校验
+      guard let 新文本 = dog写回.切汇总(全文, 行: 项.源行, 原文: 项.原文, 目标: 目标)
+      else { return }
+      do {
+        try dog写回.写(新文本, 到: 文件)
+        await 重读()
+      } catch {
+        出错 = 提示(标题: "改状态失败", 说明: error.localizedDescription)
+      }
+    }
   }
 
   private func 删除(_ d: 日记) {

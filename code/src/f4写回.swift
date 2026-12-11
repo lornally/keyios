@@ -103,6 +103,27 @@ enum dog写回 {
     return String(目标.符号) + " " + 内容
   }
 
+  // MARK: - 汇总页打钩
+
+  /// 汇总页的 checkbox: 按原文已有的形式设状态, 不新增第二种标记。
+  /// 行首符/框词走 设待办内容, 尾缀行动词原位换词。
+  static func 切汇总(
+    _ 文本: String, 行: Int, 原文: String, 目标: 待办状态
+  ) -> String? {
+    let 新内容: String
+    if dog解析.行首符号(原文) != nil || dog解析.第一个框词(原文) != nil {
+      新内容 = 设待办内容(原文, 目标: 目标) ?? 原文
+    } else if let 图 = dog解析.第一个行动图标词(原文), 图.状态 != 目标 {
+      新内容 =
+        String(原文[..<图.范围.lowerBound]) + 目标.行动词
+        + String(原文[图.范围.upperBound...])
+    } else {
+      新内容 = 原文
+    }
+    guard 新内容 != 原文 else { return nil }
+    return 改内容(文本, 行: 行, 新内容: 新内容)
+  }
+
   private static func 是分隔(_ c: Character) -> Bool {
     c == "_" || c == " " || c == "\t"
   }

@@ -133,6 +133,35 @@ final class 界面功能测试: XCTestCase {
     XCTAssertFalse(持续项.waitForExistence(timeout: 2), "完成汇总混进了持续")
   }
 
+  /// 汇总页打钩: 完成 ⇄ 待办, 原位改尾缀平词 (todo→done), 不新增第二种标记。
+  func test汇总打钩写回() throws {
+    let 筛选待办 = app.buttons["筛选待办"].firstMatch
+    XCTAssertTrue(筛选待办.waitForExistence(timeout: 30), "底栏没出来")
+    筛选待办.tap()
+
+    let 行 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "买牛奶")
+    ).firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 5), "待办汇总里没有买牛奶")
+
+    let 勾选 = app.buttons["汇总勾选-甲#0"].firstMatch
+    XCTAssertTrue(勾选.waitForExistence(timeout: 5), "找不到汇总里的 checkbox")
+    勾选.tap()
+    XCTAssertFalse(行.waitForExistence(timeout: 5), "打钩后买牛奶还留在待办汇总")
+
+    let 文件 = 目录.appendingPathComponent("甲.dog")
+    let 文本 = try String(contentsOf: 文件, encoding: .utf8)
+    XCTAssertTrue(文本.contains("done"), "没原位写成 done: \(文本)")
+    XCTAssertFalse(文本.contains("+ "), "不该新增行首符: \(文本)")
+
+    app.buttons["筛选完成"].firstMatch.tap()
+    XCTAssertTrue(行.waitForExistence(timeout: 5), "完成汇总里没有买牛奶")
+    app.buttons["汇总勾选-甲#0"].firstMatch.tap()
+    XCTAssertFalse(行.waitForExistence(timeout: 5), "取消完成没把它移出完成汇总")
+    let 回来 = try String(contentsOf: 文件, encoding: .utf8)
+    XCTAssertTrue(回来.contains("todo"), "取消完成没写回 todo: \(回来)")
+  }
+
   /// 汇总点一行: 回到原文定位, 只高亮, 不进编辑 (不能弹键盘)。
   func test汇总点行只定位不编辑() {
     let 筛选 = app.buttons["筛选待办"].firstMatch

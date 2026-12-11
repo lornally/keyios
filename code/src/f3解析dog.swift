@@ -203,7 +203,14 @@ enum dog解析 {
       let 源行 = 起始行 + i
       // 块节点: 这一行是占位符, 原文取块内容; 普通节点: 原文是去掉缩进/● 的行.
       let 原文 = 行块[源行].flatMap { 块[$0] } ?? String(正)
-      let (时间, 图标, 正文, 待办) = 拆两端(填块(String(正), 块))
+      var 分析文 = 原文
+      var 符号待办: 待办状态? = nil
+      if let 符 = 行首符号(原文) {
+        符号待办 = 符.状态
+        分析文 = 符.余
+      }
+      let (时间, 图标, 正文, 关键词待办) = 拆两端(分析文)
+      let 待办 = 符号待办 ?? 关键词待办
 
       let id = "n\(序号)"
       序号 += 1
@@ -348,6 +355,29 @@ enum dog解析 {
       return (词.范围, 状态)
     }
     return nil
+  }
+
+  /// 行首符号: 内容开头正好是 符号 + 空格. 返回状态和去掉这两个字符后的内容.
+  static func 行首符号(_ 文本: String) -> (状态: 待办状态, 余: String)? {
+    guard 文本.count >= 2 else { return nil }
+    let 符 = 文本.first!
+    let 空格位 = 文本.index(after: 文本.startIndex)
+    guard 文本[空格位] == " ", let 状态 = 待办状态.从符号(符) else { return nil }
+    return (状态, String(文本.dropFirst(2)))
+  }
+
+  /// 去掉内容里所有框词 (行首符号不管). 只认两端修饰区, 和展示一致.
+  static func 去框词(_ 文本: String) -> String {
+    let 词们 = 分词(文本)
+    guard 词们.count > 1 else { return 文本 }  // 单词节点是正文
+    let (头, 尾) = 两端区(词们)
+    var 位: [Int] = []
+    for (k, 词) in 词们.enumerated() where (k < 头 || k >= 尾) && 词.类 == .框 {
+      位.append(k)
+    }
+    guard !位.isEmpty else { return 文本 }
+    return 去掉(文本, 词们: 词们, 位: Set(位))
+      .trimmingCharacters(in: 两端空白)
   }
 
   /// 删掉指定 token; 顺带吃掉旁边一个分隔符, 免得留下双空格.

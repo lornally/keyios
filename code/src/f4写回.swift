@@ -40,21 +40,51 @@ enum dog写回 {
 
   // MARK: - 待办框
 
-  /// 点一下左二待办框: 列表 → 未办框 → 进行框 → 暂缓框 → 已办框 → 列表.
+  /// 点一下左二待办框: 列表 → 待办 → 持续 → 暂缓 → 完成 → 列表.
   /// 原文用节点自己的 原文 (块节点也能改), 再走 改内容 落回那一行。
   static func 切待办(_ 文本: String, 行: Int, 原文: String) -> String? {
     guard let 新内容 = 循环待办(原文) else { return nil }
     return 改内容(文本, 行: 行, 新内容: 新内容)
   }
 
-  /// 内容里的框词循环 (纯字符串). 有框就原位换词 (别名归一), 没框就加在前缀.
-  /// 单词节点不认框 (RD20 §1.2), 这里也返回 nil。
+  /// 快捷栏直接设状态: 有行首符号改符号, 有框词改第一个框词, 都没有加 "+ ".
+  /// 替换而不是追加; 符号行会顺手清掉其它框词 (用户操作时安全).
+  static func 设待办(_ 文本: String, 行: Int, 原文: String, 目标: 待办状态) -> String? {
+    guard let 新内容 = 设待办内容(原文, 目标: 目标), 新内容 != 原文 else { return nil }
+    return 改内容(文本, 行: 行, 新内容: 新内容)
+  }
+
+  /// 内容级的待办状态 (行首符号优先, 其次第一个框词).
+  static func 当前待办(_ 内容: String) -> 待办状态? {
+    dog解析.行首符号(内容)?.状态 ?? dog解析.第一个框词(内容)?.状态
+  }
+
+  /// 内容里的状态循环 (纯字符串, 给自检和 切待办 复用).
   static func 循环待办(_ 内容: String) -> String? {
-    if let 现 = dog解析.第一个框词(内容) {
-      guard let 下一个 = 现.状态.下一个 else {
-        // 完成 → 列表: 删掉框词, 顺带吃掉一个横向分隔符 (别吞换行).
-        var 起 = 现.范围.lowerBound
-        var 止 = 现.范围.upperBound
+    let 当前 = 当前待办(内容)
+    let 目标: 待办状态?
+    if let 当前 { 目标 = 当前.下一个 } else { 目标 = .待办 }
+    return 设待办内容(内容, 目标: 目标)
+  }
+
+  /// 把内容的待办标记设成 目标 (nil = 列表). 保持原有形式:
+  /// 行首符号 → 改符号; 框词 → 改第一个框词; 都没有 → 新加 "+ ".
+  /// 符号行会清掉其它框词; 框词行保持原有行为 (只动第一个).
+  static func 设待办内容(_ 内容: String, 目标: 待办状态?) -> String? {
+    if let 行首 = dog解析.行首符号(内容) {
+      let 余 = dog解析.去框词(行首.余)
+      guard let 目标 else {
+        let 去 = 余.trimmingCharacters(in: 两端空白)
+        return 去.isEmpty ? nil : 余
+      }
+      return String(目标.符号) + " " + 余
+    }
+
+    if let 首 = dog解析.第一个框词(内容) {
+      guard let 目标 else {
+        // 完成 → 列表: 删掉第一个框词, 顺带吃掉一个横向分隔符 (别吞换行).
+        var 起 = 首.范围.lowerBound
+        var 止 = 首.范围.upperBound
         if 止 < 内容.endIndex, 是分隔(内容[止]) {
           止 = 内容.index(after: 止)
         } else if 起 > 内容.startIndex, 是分隔(内容[内容.index(before: 起)]) {
@@ -63,13 +93,14 @@ enum dog写回 {
         let 新 = String(内容[..<起]) + String(内容[止...])
         return 新.trimmingCharacters(in: 两端空白).isEmpty ? nil : 新
       }
-      return String(内容[..<现.范围.lowerBound]) + 下一个.规范词
-        + String(内容[现.范围.upperBound...])
+      if 首.状态 == 目标 { return 内容 }  // 同状态不动, 别名也不转码
+      return String(内容[..<首.范围.lowerBound]) + 目标.规范词
+        + String(内容[首.范围.upperBound...])
     }
 
-    // 没有框: 第一次点击 = 待办框, 默认放前缀 (RD20 §2.2).
-    guard !内容.trimmingCharacters(in: 两端空白).isEmpty else { return nil }
-    return 待办状态.待办.规范词 + " " + 内容
+    // 没有标记: 第一次加行首符号, 默认待办.
+    guard let 目标, !内容.trimmingCharacters(in: 两端空白).isEmpty else { return nil }
+    return String(目标.符号) + " " + 内容
   }
 
   private static func 是分隔(_ c: Character) -> Bool {

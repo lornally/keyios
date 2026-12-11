@@ -883,6 +883,14 @@ struct 脑图V: View {
     _ = 写入(结果.文本, 聚焦行: 结果.行, 进入编辑: true)
   }
 
+  /// 键盘栏设待办: 先合入编辑框里的字, 再原地设标记, 留在编辑态.
+  private func 设编辑行待办(_ 目标: 待办状态) {
+    guard let 源行 = 编辑源行, let 文本 = 合并编辑文字(原文本),
+      let 新文本 = dog写回.设待办(文本, 行: 源行, 原文: 编辑原文, 目标: 目标)
+    else { return }
+    _ = 写入(新文本, 聚焦行: 源行, 进入编辑: true)
+  }
+
   private func 缩进行(id: String, 增加: Bool) {
     guard 准备结构操作(), let 现 = 找节点(树, id: id), let 行 = 现.源行,
       let 结果 = dog写回.缩进(原文本, 行: 行, 增加: 增加)
@@ -1102,19 +1110,23 @@ struct 脑图V: View {
 
   /// 编辑态: 键盘正上方一整行, 所有操作一次露出, 不靠系统 ···
   private var 键盘快捷栏: some View {
-    HStack(spacing: 0) {
+    HStack(spacing: Theme.间距.s12) {
       快捷按钮("arrow.turn.down.right", "子", "新建儿子") { 新建节点(儿子: true) }
       快捷按钮("plus", "弟", "新建弟弟") { 新建节点(儿子: false) }
       符号按钮("arrow.left.to.line", "减少缩进") { 缩进当前(增加: false) }
       符号按钮("arrow.right.to.line", "增加缩进") { 缩进当前(增加: true) }
+      ForEach([待办状态.待办, .持续, .完成, .暂缓], id: \.rawValue) { 状态 in
+        状态按钮(状态)
+      }
 
       Button("完成") { 完成编辑() }
         .font(.body.weight(.semibold))
         .lineLimit(1)
-        .fixedSize()
-        .padding(.horizontal, Theme.间距.s16)
         .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
+    .padding(.leading, Theme.间距.s8)
+    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
     .frame(height: 50)
     .background(.bar)
     .overlay(alignment: .top) {
@@ -1128,13 +1140,14 @@ struct 脑图V: View {
     _ 图: String, _ 字: String, _ 名: String, _ 动: @escaping () -> Void
   ) -> some View {
     Button(action: 动) {
-      HStack(spacing: Theme.间距.s4) {
+      HStack(spacing: 0) {
         Image(systemName: 图)
           .font(.system(size: 17, weight: .medium))
         Text(字)
           .font(.body)
+          .lineLimit(1)
       }
-      .frame(maxWidth: .infinity, minHeight: 44)
+      .frame(minHeight: 44)
       .contentShape(Rectangle())
     }
     .accessibilityLabel(名)
@@ -1144,10 +1157,23 @@ struct 脑图V: View {
     Button(action: 动) {
       Image(systemName: 图)
         .font(.system(size: 17, weight: .medium))
-        .frame(maxWidth: .infinity, minHeight: 44)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
     .accessibilityLabel(名)
+  }
+
+  /// 键盘栏的四个状态按钮: 直接设置, 替换当前标记, 不追加.
+  private func 状态按钮(_ 状态: 待办状态) -> some View {
+    Button { 设编辑行待办(状态) } label: {
+      Text(String(状态.符号))
+        .font(.system(size: 18, weight: .semibold, design: .monospaced))
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    .accessibilityLabel(状态 == .完成 ? "完成状态" : 状态.rawValue)
+    .accessibilityHint("设置待办状态")
+    .accessibilityIdentifier("待办状态-\(状态.rawValue)")
   }
 
   // MARK: - 底部控制条

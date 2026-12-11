@@ -24,6 +24,26 @@ enum 待办状态: String, Sendable {
   /// 图标名 = 规范框词 (cat 的图标名).
   var 图标名: String { 规范词 }
 
+  /// 行首符号 (dog 规范): + 待办, - 持续, | 暂缓, x 完成.
+  var 符号: Character {
+    switch self {
+    case .待办: "+"
+    case .持续: "-"
+    case .暂缓: "|"
+    case .完成: "x"
+    }
+  }
+
+  static func 从符号(_ 符: Character) -> 待办状态? {
+    switch 符 {
+    case "+": .待办
+    case "-": .持续
+    case "|": .暂缓
+    case "x": .完成
+    default: nil
+    }
+  }
+
   /// 点一下的下一个状态; nil = 列表(无框).
   var 下一个: 待办状态? {
     switch self {

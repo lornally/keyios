@@ -104,8 +104,8 @@ final class 交互测试: XCTestCase {
     var 框 = 行.buttons["列表"].firstMatch
     XCTAssertTrue(框.waitForExistence(timeout: 5), "找不到待办框")
 
-    let 期望 = [("待办", "未办框"), ("持续", "进行框"), ("暂缓", "暂缓框"), ("完成", "已办框")]
-    for (状态, 词) in 期望 {
+    let 期望 = [("待办", "+"), ("持续", "-"), ("暂缓", "|"), ("完成", "x")]
+    for (状态, 符) in 期望 {
       框.tap()
       XCTAssertTrue(行.buttons[状态].waitForExistence(timeout: 5), "点完应该是\(状态)")
       if 状态 == "待办" {
@@ -115,17 +115,18 @@ final class 交互测试: XCTestCase {
         add(图)
       }
       let 文本 = try String(contentsOf: 文件, encoding: .utf8)
-      XCTAssertTrue(文本.contains(词), "\(状态)没写回: \(文本)")
+      XCTAssertTrue(文本.contains("\(符) 10:12 要做的事情"), "\(状态)没写回: \(文本)")
       框 = 行.buttons[状态].firstMatch
     }
 
-    // 第五下: 完成 → 列表, 框词删掉。
+    // 第五下: 完成 → 列表, 行首符号删掉。
     框.tap()
     XCTAssertTrue(行.buttons["列表"].waitForExistence(timeout: 5), "第五下应回到列表")
     let 文本 = try String(contentsOf: 文件, encoding: .utf8)
-    for 词 in ["未办框", "进行框", "暂缓框", "已办框"] {
-      XCTAssertFalse(文本.contains(词), "列表状态不该残留\(词): \(文本)")
+    for 符 in ["+", "-", "|", "x"] {
+      XCTAssertFalse(文本.contains("\(符) 10:12 要做的事情"), "列表状态不该残留 \(符): \(文本)")
     }
+    XCTAssertTrue(文本.hasPrefix("10:12 要做的事情\n"), "没还原成正文: \(文本)")
 
     // 列表样式也要有左二待办框。
     框 = 行.buttons["列表"].firstMatch
@@ -151,6 +152,44 @@ final class 交互测试: XCTestCase {
     ).firstMatch
     XCTAssertTrue(
       重开行.buttons["待办"].waitForExistence(timeout: 5), "重开后待办状态丢了")
+  }
+
+  /// 键盘快捷栏四个状态按钮: 直接替换, 不追加。
+  func test快捷栏设待办() throws {
+    _ = 进详情页()
+    let 文件 = 目录.appendingPathComponent("交互测试.dog")
+    let 行文本 = app.staticTexts.matching(
+      NSPredicate(format: "label CONTAINS %@", "要做的事情")
+    ).firstMatch
+    XCTAssertTrue(行文本.waitForExistence(timeout: 5))
+    行文本.tap()
+    XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "没进编辑")
+
+    let 持续 = app.buttons["待办状态-持续"]
+    XCTAssertTrue(持续.waitForExistence(timeout: 5), "快捷栏没有持续")
+    持续.tap()
+    var 盘 = try String(contentsOf: 文件, encoding: .utf8)
+    XCTAssertTrue(盘.contains("- 10:12 要做的事情"), 盘)
+    let 图 = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    图.name = "快捷栏状态按钮"
+    图.lifetime = .keepAlways
+    add(图)
+
+    let 待办 = app.buttons["待办状态-待办"]
+    待办.tap()
+    待办.tap()
+    盘 = try String(contentsOf: 文件, encoding: .utf8)
+    XCTAssertEqual(
+      盘.components(separatedBy: "+ 10:12 要做的事情").count - 1, 1,
+      "连点不能追加: \(盘)")
+
+    app.buttons["待办状态-暂缓"].tap()
+    盘 = try String(contentsOf: 文件, encoding: .utf8)
+    XCTAssertTrue(盘.contains("| 10:12 要做的事情"), 盘)
+
+    app.buttons["待办状态-完成"].tap()
+    盘 = try String(contentsOf: 文件, encoding: .utf8)
+    XCTAssertTrue(盘.contains("x 10:12 要做的事情"), 盘)
   }
 
   /// 右滑滑出系统按钮, 点[增加缩进] = 缩进一格 (缩进写回文件)。

@@ -164,10 +164,10 @@ struct 列表v: View {
       }
       // 筛选切换 = 进入/退出某状态的汇总, 这时才按当时的状态重新过滤。
       .onChange(of: 筛选, initial: true) { _, 新 in 重建汇总(新) }
-      // 汇总里行是快照: 写回后的重读不让它进出。
-      // 只有还没建好时 (数据晚于筛选到达) 才补建。
+      // 日记表重读 (从详情返回/前台切回) 后刷新汇总内容:
+      // 已在汇总里的行保留 (状态可能已经变了), 内容/状态用新解析的。
       .onChange(of: 日记表) { _, _ in
-        if 筛选 != nil, 汇总.isEmpty { 重建汇总(筛选) }
+        重建汇总(筛选, 保留: Set(汇总.flatMap { $0.项们.map(\.id) }))
       }
       .alert(
         出错?.标题 ?? "出错了",
@@ -324,7 +324,9 @@ struct 列表v: View {
                   } label: {
                     Image(项.状态.图标名, bundle: CatAssets.bundle)
                       .resizable()
-                      .frame(width: 20, height: 20)
+                      .frame(
+                        width: Theme.待办图标边长, height: Theme.待办图标边长
+                      )
                       .padding(.top, 1)
                       .frame(width: 44, height: 44, alignment: .top)
                   }
@@ -367,12 +369,12 @@ struct 列表v: View {
     }
   }
 
-  private func 重建汇总(_ 新: 待办状态?) {
+  private func 重建汇总(_ 新: 待办状态?, 保留: Set<String> = []) {
     guard let 新 else {
       if !汇总.isEmpty { 汇总 = [] }
       return
     }
-    汇总 = 待办汇总.构建(日记们: 按日期排, 目标状态: 新)
+    汇总 = 待办汇总.构建(日记们: 按日期排, 目标状态: 新, 保留: 保留)
   }
 
   /// 汇总行的 checkbox: 当前是完成就退回待办, 否则标完成。
@@ -384,7 +386,8 @@ struct 列表v: View {
     let 目标: 待办状态 = 项.状态 == .完成 ? .待办 : .完成
     // ponytail: 用列表快照写; 要防 Mac 同时改, 再加 mtime/内容校验
     guard let 新内容 = dog写回.设待办内容(项.原文, 目标: 目标),
-      let 新文本 = dog写回.切汇总(全文, 行: 项.源行, 原文: 项.原文, 目标: 目标)
+      新内容 != 项.原文,
+      let 新文本 = dog写回.改内容(全文, 行: 项.源行, 新内容: 新内容)
     else { return }
 
     写回中.insert(项.id)
@@ -392,23 +395,17 @@ struct 列表v: View {
       defer { 写回中.remove(项.id) }
       do {
         try dog写回.写(新文本, 到: 文件)
-        改汇总行(项.id) {
-          $0.状态 = 目标
-          $0.原文 = 新内容
+        // 先原地换图标/原文; 重读后的重建会再用新解析覆盖一遍。
+        for b in 汇总.indices {
+          if let i = 汇总[b].项们.firstIndex(where: { $0.id == 项.id }) {
+            汇总[b].项们[i].状态 = 目标
+            汇总[b].项们[i].原文 = 新内容
+            break
+          }
         }
         await 重读()
       } catch {
         出错 = 提示(标题: "改状态失败", 说明: error.localizedDescription)
-      }
-    }
-  }
-
-  /// 只改汇总里的一条 (按 id), 不动它所在的位置。
-  private func 改汇总行(_ id: String, _ 改: (inout 待办汇总.项) -> Void) {
-    for b in 汇总.indices {
-      if let i = 汇总[b].项们.firstIndex(where: { $0.id == id }) {
-        改(&汇总[b].项们[i])
-        return
       }
     }
   }

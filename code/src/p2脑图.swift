@@ -560,10 +560,9 @@ struct 脑图V: View {
     if 编辑行id == nil {
       Button { 切待办(行.节点) } label: {
         if let 状态 = 行.节点.待办 {
-          // cat 的 SVG 是 24 viewBox 里画 16 的方框; 32 渲染出来约 21pt, 和提醒事项接近.
           Image(状态.图标名, bundle: CatAssets.bundle)
             .resizable()
-            .frame(width: 32, height: 32)
+            .frame(width: Theme.待办图标边长, height: Theme.待办图标边长)
         } else {
           // 列表(无框) = 圆点, 和未办框(空心方框)区分开.
           Circle()

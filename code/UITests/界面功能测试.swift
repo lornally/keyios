@@ -221,4 +221,43 @@ final class 界面功能测试: XCTestCase {
     XCTAssertTrue(节点.waitForExistence(timeout: 5), "详情页没显示目标节点")
     XCTAssertFalse(app.textFields.firstMatch.waitForExistence(timeout: 2), "汇总跳转进了编辑态")
   }
+
+  /// 从汇总进详情改了状态, 返回汇总要刷新: 行保留, 图标换成新状态;
+  /// 再点框时用的是刷新后的状态和原文。
+  func test汇总从详情返回刷新() {
+    let 筛选 = app.buttons["筛选待办"].firstMatch
+    XCTAssertTrue(筛选.waitForExistence(timeout: 30), "底栏没出来")
+    筛选.tap()
+
+    let 行 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "买牛奶")
+    ).firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 5), "汇总里没有买牛奶")
+    行.tap()
+    XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 15), "详情页没打开")
+
+    // 详情页进编辑, 用快捷栏把它设成完成。
+    let 节点 = app.staticTexts.matching(
+      NSPredicate(format: "label CONTAINS %@", "买牛奶")
+    ).firstMatch
+    XCTAssertTrue(节点.waitForExistence(timeout: 5), "详情页没显示目标节点")
+    节点.tap()
+    XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "没进编辑")
+    let 设完成 = app.buttons["待办状态-完成"]
+    XCTAssertTrue(设完成.waitForExistence(timeout: 5), "快捷栏没有完成")
+    设完成.tap()
+    app.buttons["完成"].firstMatch.tap()  // 提交编辑
+
+    app.navigationBars.buttons.firstMatch.tap()  // 返回汇总
+    let 勾选 = app.buttons["汇总勾选-甲#0"].firstMatch
+    XCTAssertTrue(勾选.waitForExistence(timeout: 5), "返回后汇总里没有这一条")
+    XCTAssertTrue(等标签(勾选, "取消完成"), "返回汇总后状态没刷新")
+    XCTAssertTrue(行.waitForExistence(timeout: 5), "状态变了, 行不该从待办汇总消失")
+
+    // 用刷新后的状态/原文再点: 退回待办。
+    勾选.tap()
+    XCTAssertTrue(等标签(勾选, "标记完成"), "刷新后点框没退回待办")
+    XCTAssertTrue(
+      读(目录.appendingPathComponent("甲.dog")).contains("todo"), "没写回 todo")
+  }
 }

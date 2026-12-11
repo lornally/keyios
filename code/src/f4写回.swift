@@ -105,16 +105,6 @@ enum dog写回 {
     return String(目标.符号) + " " + 内容
   }
 
-  // MARK: - 汇总页打钩
-
-  /// 汇总页的 checkbox: 按原文已有的形式设状态, 不新增第二种标记。
-  static func 切汇总(
-    _ 文本: String, 行: Int, 原文: String, 目标: 待办状态
-  ) -> String? {
-    guard let 新内容 = 设待办内容(原文, 目标: 目标), 新内容 != 原文 else { return nil }
-    return 改内容(文本, 行: 行, 新内容: 新内容)
-  }
-
   /// 删掉一个词, 顺带吃掉一个横向分隔符 (别吞换行); 删空了返回 nil.
   private static func 删词(_ 内容: String, _ 范围: Range<String.Index>) -> String? {
     var 起 = 范围.lowerBound

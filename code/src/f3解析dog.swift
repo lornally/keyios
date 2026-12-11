@@ -330,7 +330,7 @@ enum dog解析 {
     var 显示图标位: [Int] = []
     var 行动状态: 待办状态? = nil
     for k in 图标位 {
-      if let 状态 = 行动词状态(词们[k].文) {
+      if let 状态 = 待办状态.从关键词(词们[k].文) {
         if 行动状态 == nil { 行动状态 = 状态 }
       } else {
         显示图标位.append(k)
@@ -340,22 +340,12 @@ enum dog解析 {
 
     // 框词: 第一个决定左二待办框的状态; 所有框词都不进正文.
     let 框位 = (0..<头).filter { 词们[$0].类 == .框 } + (尾..<词们.count).filter { 词们[$0].类 == .框 }
-    let 待办 = 框位.first.flatMap { 框词状态(词们[$0].文) } ?? 行动状态
+    let 待办 = 框位.first.flatMap { 待办状态.从关键词(词们[$0].文) } ?? 行动状态
 
     // 正文: 原文去掉拆走的戳/框/图标. 链接原样留着.
     let 去 = Set(时间位 + 图标位 + 框位)
     let 正文 = 去.isEmpty ? 文本 : 去掉(文本, 词们: 词们, 位: 去)
     return (时间, 图标, 正文.trimmingCharacters(in: 两端空白), 待办)
-  }
-
-  /// 框词 → 状态 (别名先经词表落到规范图标名).
-  private static func 框词状态(_ 框词: String) -> 待办状态? {
-    图标词[框词].flatMap(待办状态.从图标名)
-  }
-
-  /// 行动图标词 (平词) → 状态; 非行动图标返回 nil.
-  private static func 行动词状态(_ 词: String) -> 待办状态? {
-    待办状态.从行动图标词(词)
   }
 
   /// 本行第一个可点的框词 (和展示同一套两端规则). 写回时按它替换/删除.
@@ -366,7 +356,7 @@ enum dog解析 {
     guard 词们.count > 1 else { return nil }  // 单词节点是正文
     let (头, 尾) = 两端区(词们)
     for (k, 词) in 词们.enumerated() where k < 头 || k >= 尾 {
-      guard 词.类 == .框, let 状态 = 框词状态(词.文) else { continue }
+      guard 词.类 == .框, let 状态 = 待办状态.从关键词(词.文) else { continue }
       return (词.范围, 状态)
     }
     return nil
@@ -380,7 +370,7 @@ enum dog解析 {
     guard 词们.count > 1 else { return nil }  // 单词节点是正文
     let (头, 尾) = 两端区(词们)
     for (k, 词) in 词们.enumerated() where k < 头 || k >= 尾 {
-      guard 词.类 == .图, let 状态 = 行动词状态(词.文) else { continue }
+      guard 词.类 == .图, let 状态 = 待办状态.从关键词(词.文) else { continue }
       return (词.范围, 状态)
     }
     return nil
@@ -416,7 +406,7 @@ enum dog解析 {
     let (头, 尾) = 两端区(词们)
     var 位: [Int] = []
     for (k, 词) in 词们.enumerated()
-    where (k < 头 || k >= 尾) && 词.类 == .图 && 行动词状态(词.文) != nil {
+    where (k < 头 || k >= 尾) && 词.类 == .图 && 待办状态.从关键词(词.文) != nil {
       位.append(k)
     }
     if 保留首个, !位.isEmpty { 位.removeFirst() }

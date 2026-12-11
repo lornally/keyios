@@ -92,9 +92,8 @@ enum dog写回 {
     }
 
     // 平词: 原位换, 保留时间戳和其它图标的顺序与位置.
-    if dog解析.第一个行动图标词(内容) != nil {
-      let 清理 = dog解析.去行动图标词(内容, 保留首个: true)
-      guard let 首 = dog解析.第一个行动图标词(清理) else { return nil }
+    let 清理 = dog解析.去行动图标词(内容, 保留首个: true)
+    if let 首 = dog解析.第一个行动图标词(清理) {
       guard let 目标 else { return 删词(清理, 首.范围) }
       if 首.状态 == 目标 { return 内容 }
       return String(清理[..<首.范围.lowerBound]) + 目标.行动词

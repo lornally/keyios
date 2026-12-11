@@ -77,8 +77,8 @@ enum 待办状态: String, Sendable {
     }
   }
 
-  /// 行动图标词 → 状态. 词先经 Cat.keywords 落到规范图标名, 再和框词共用一张表.
-  static func 从行动图标词(_ 词: String) -> 待办状态? {
+  /// 关键词 (框词/行动图标词) → 状态. 先经 Cat.keywords 落到规范图标名, 再查表.
+  static func 从关键词(_ 词: String) -> 待办状态? {
     Cat.keywords[词].flatMap(从图标名)
   }
 }

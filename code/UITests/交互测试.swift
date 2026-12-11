@@ -192,6 +192,72 @@ final class 交互测试: XCTestCase {
     XCTAssertTrue(盘.contains("x 10:12 要做的事情"), 盘)
   }
 
+  /// 编辑行不能被键盘上方的快捷栏盖住: 长文档滚到底, 编辑最后一行, 行底要高于快捷栏。
+  func test编辑行不被快捷栏盖住() throws {
+    // 加长文档, 让最后一行只能停在列表底部。
+    let 文件 = 目录.appendingPathComponent("交互测试.dog")
+    var 文 = try String(contentsOf: 文件, encoding: .utf8)
+    for i in 1...20 { 文 += "\n第\(i)行" }
+    try 文.write(to: 文件, atomically: true, encoding: .utf8)
+    app.terminate()
+    app.launch()
+
+    _ = 进详情页()
+    let 行 = app.staticTexts.matching(
+      NSPredicate(format: "label CONTAINS %@", "第20行")
+    ).firstMatch
+    var 次数 = 0
+    while !行.isHittable, 次数 < 10 {
+      app.swipeUp()
+      次数 += 1
+    }
+    XCTAssertTrue(行.isHittable, "滚不到最后一行")
+    app.swipeUp()  // 再滑一下到底, 别让最后一行卡在屏幕边缘
+    sleep(1)
+
+    行.tap()
+    XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "没进编辑")
+    sleep(1)
+    XCTAssertTrue(app.keyboards.firstMatch.exists, "键盘没弹出")
+    let 行底 = app.textFields.firstMatch.frame.maxY
+    let 栏顶 = app.buttons["完成"].frame.minY
+    XCTAssertLessThanOrEqual(行底, 栏顶, "编辑行底 \(行底) 被快捷栏顶 \(栏顶) 盖住")
+  }
+
+  /// 快捷栏按钮不能让键盘弹动: 写回时退出编辑态 = 焦点置 nil = 键盘收起再弹回。
+  /// 键盘动画是系统画的, 测试进程看不到; 这里盯着根因 —— 编辑态在快捷操作里不能断。
+  func test快捷栏不退出编辑() throws {
+    let 日志 = 目录.appendingPathComponent("edit.log")
+    app.terminate()
+    app.launchEnvironment["KEYIOS_EDIT_LOG"] = 日志.path
+    app.launch()
+
+    _ = 进详情页()
+    let 行文本 = app.staticTexts.matching(
+      NSPredicate(format: "label CONTAINS %@", "要做的事情")
+    ).firstMatch
+    XCTAssertTrue(行文本.waitForExistence(timeout: 5))
+    行文本.tap()
+    XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "没进编辑")
+    sleep(1)
+
+    let 弹前 = (try? String(contentsOf: 日志, encoding: .utf8)) ?? ""
+    XCTAssertTrue(弹前.contains("编辑 n"), "探针没记到进编辑: \(弹前)")
+
+    // 状态按钮 = 同一行重解析; 新建弟弟 = 插新行, 节点 id 变了; 增加缩进 = 整行搬家。
+    for 名 in ["待办状态-持续", "新建弟弟", "增加缩进"] {
+      let 按钮 = app.buttons[名]
+      XCTAssertTrue(按钮.waitForExistence(timeout: 5), "找不到 \(名)")
+      按钮.tap()
+      sleep(1)
+      let 现 = (try? String(contentsOf: 日志, encoding: .utf8)) ?? ""
+      XCTAssertEqual(
+        现.components(separatedBy: "无编辑").count,
+        弹前.components(separatedBy: "无编辑").count,
+        "\(名): 写回时退出了编辑态, 键盘会收起再弹回\n\(现)")
+    }
+  }
+
   /// 右滑滑出系统按钮, 点[增加缩进] = 缩进一格 (缩进写回文件)。
   func test右滑缩进() {
     _ = 进详情页()

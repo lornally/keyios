@@ -16,6 +16,11 @@ import UniformTypeIdentifiers
 /// 行首两列(折叠 + 待办)的固定宽度.
 private let 前导列宽 = Theme.间距.s24 + Theme.间距.s40
 
+/// 键盘上方那行快捷栏的高度.
+/// 编辑时 List 自己也要让出同样高度, 否则系统的聚焦滚动只认键盘,
+/// 会把正在编辑的行塞到快捷栏下面 (长文档滚到底时最明显).
+private let 快捷栏高: CGFloat = 50
+
 struct 脑图V: View {
 
   /// 点的是哪一篇 —— 标题用文件名, 正文按同名 .dog 从磁盘现读
@@ -43,6 +48,9 @@ struct 脑图V: View {
   @State private var 编辑行id: String?
   private var 编辑中: Bool { 编辑行id != nil }
   @State private var 待聚焦: String?
+  /// 换编辑行的那一轮, 旧行的编辑器多留一帧: 新旧两个输入框同时在,
+  /// 新框才能直接接过第一响应者; 拆早了键盘会先收起再弹出。
+  @State private var 换出编辑: 换出编辑器?
   /// 当前磁盘上的原文 (规范化换行后); 所有写回都从它出发。
   @State private var 原文本 = ""
   @State private var 文件url: URL?
@@ -323,6 +331,10 @@ struct 脑图V: View {
       }
     }
     .listStyle(.insetGrouped)  // 和列表页同一套系统样式, 不自己铺底色
+    // 编辑时键盘上方还有快捷行, 系统聚焦滚动默认只让键盘, 这里让出快捷行的高度.
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if 编辑中 { Color.clear.frame(height: 快捷栏高) }
+    }
     .modifier(滚动监听 { self.拖动态.滚动偏移 = $0 })
     .onPreferenceChange(行框键.self) {
       拖动态.行框们 = $0
@@ -584,8 +596,9 @@ struct 脑图V: View {
 
   @ViewBuilder
   private func 内容(_ 行: 行项) -> some View {
-    if 编辑行id == 行.id {
-      编辑内容(行)
+    if 编辑行id == 行.id || 换出编辑?.id == 行.id {
+      // 换出那一轮仍走同一个分支, 输入框实例不重建, 第一响应者才能直接交接。
+      编辑器(行)
     } else {
       显示内容(行)
         // 整行可点 (短行右边的空白也算), 单击进入编辑
@@ -697,11 +710,19 @@ struct 脑图V: View {
   }
 
   @ViewBuilder
-  private func 编辑内容(_ 行: 行项) -> some View {
+  private func 编辑器(_ 行: 行项) -> some View {
     let 字体: Font = 行.层 == 0 ? .headline : .body
+    let 在编辑 = 编辑行id == 行.id
+    let 换出 = 在编辑 ? nil : 换出编辑
+    // 换出的输入框只再显示一帧, 写的字落到临时副本里, 别碰当前编辑内容。
+    let 文 = Binding(
+      get: { 在编辑 ? 编辑原文 : (换出?.文 ?? "") },
+      set: { 新 in if 在编辑 { 编辑原文 = 新 } }
+    )
+    let 多行 = 在编辑 ? 编辑多行 : (换出?.多行 ?? false)
     // 编辑的是原文: 时间、框词、图标都在里面, 和展示态分开。
-    if 编辑多行 {
-      TextEditor(text: $编辑原文)
+    if 多行 {
+      TextEditor(text: 文)
         .font(字体)
         .foregroundStyle(正文颜色(行))
         .scrollContentBackground(.hidden)
@@ -709,7 +730,7 @@ struct 脑图V: View {
         .frame(minHeight: 72, maxHeight: 220)
         .onAppear { 聚焦(行.id) }
     } else {
-      TextField("", text: $编辑原文)
+      TextField("", text: 文)
         .textFieldStyle(.plain)
         .font(字体)
         .foregroundStyle(正文颜色(行))
@@ -807,18 +828,24 @@ struct 脑图V: View {
   }
 
   /// 进编辑: 临时展开本节点 (只改内存, 文件里的 ● 不动), 退出时还原。
-  private func 进入编辑态(_ 节点: 脑图节点) {
+  private func 进入编辑态(_ 节点: 脑图节点, 保持焦点: Bool = false) {
     编辑前折叠 = 折叠中.contains(节点.id)
     折叠中.remove(节点.id)
     编辑前原文 = 节点.原文 ?? 节点.正文
     编辑原文 = 编辑前原文
     编辑源行 = 节点.源行
     编辑多行 = 编辑原文.contains("\n")
-    待聚焦 = 节点.id
     编辑行id = 节点.id
-    // 状态切换会重解析, 同一行的 TextField 可能不重建, onAppear 不再触发;
-    // 显式把焦点拉回来, 键盘不收起.
-    DispatchQueue.main.async { 焦点 = 节点.id }
+    if 保持焦点 {
+      // 写回后接着编辑: 焦点直接换到新行, 中间不置 nil, 键盘不收起.
+      待聚焦 = nil
+      焦点 = 节点.id
+    } else {
+      // 从展示态进编辑: TextField 这一轮还没建出来, 等下一轮再聚焦.
+      待聚焦 = 节点.id
+      DispatchQueue.main.async { 焦点 = 节点.id }
+    }
+    测试编辑日志.记("编辑 \(节点.id)")
   }
 
   /// 提交当前编辑: 改原文行, 写盘, 重解析。返回 false = 写盘失败, 保持编辑态。
@@ -867,6 +894,7 @@ struct 脑图V: View {
   }
 
   private func 清编辑态(恢复折叠: Bool = true) {
+    if 编辑行id != nil { 测试编辑日志.记("无编辑") }
     if 恢复折叠, 编辑前折叠, let id = 编辑行id {
       折叠中.insert(id)
     }
@@ -883,12 +911,18 @@ struct 脑图V: View {
   // MARK: - 编辑态键盘操作
 
   private func 新建节点(儿子: Bool) {
-    guard let 当前id = 编辑行id else { return }
-    guard 准备结构操作(), let 现 = 找节点(树, id: 当前id), let 行 = 现.源行,
+    // 先合入编辑框里的字, 但不退出编辑态: 退出会丢焦点, 键盘收起再弹出.
+    guard let 行 = 编辑源行, let 文本 = 合并编辑文字(原文本),
       let 结果 = dog写回.插入(
-        原文本, 目标行: 行, 当儿子: 儿子, 内容: 当前时间())
+        文本, 目标行: 行, 当儿子: 儿子, 内容: 当前时间())
     else { return }
-    _ = 写入(结果.文本, 聚焦行: 结果.行, 进入编辑: true)
+    换出编辑 = 编辑行id.map { 换出编辑器(id: $0, 文: 编辑原文, 多行: 编辑多行) }
+    guard 写入(结果.文本, 聚焦行: 结果.行, 进入编辑: true) else {
+      换出编辑 = nil
+      return
+    }
+    // 等新框接过第一响应者再拆旧框.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { 换出编辑 = nil }
   }
 
   private func 缩进当前(增加: Bool) {
@@ -980,9 +1014,9 @@ struct 脑图V: View {
       return false
     }
     let 结果 = dog解析.解析(新文本)
-    应用(结果)
-    guard let 聚焦行, let 新 = 按源行找(聚焦行, 在: 结果.树) else { return true }
-    if 进入编辑 { 进入编辑态(新) }
+    let 新编辑 = 进入编辑 ? 聚焦行.flatMap { 按源行找($0, 在: 结果.树) } : nil
+    应用(结果, 保留编辑: 新编辑 != nil)
+    if let 新编辑 { 进入编辑态(新编辑, 保持焦点: true) }
     return true
   }
 
@@ -1134,13 +1168,16 @@ struct 脑图V: View {
     }
   }
 
-  /// 把解析结果铺到界面上
-  private func 应用(_ 值: dog解析.结果) {
+  /// 把解析结果铺到界面上。
+  /// 保留编辑 = 这次写回后还要接着编辑, 别清编辑态 (清了焦点就丢, 键盘会收起再弹出).
+  private func 应用(_ 值: dog解析.结果, 保留编辑: Bool = false) {
     原文本 = 值.原文
     树 = 值.树
     折叠中 = 值.折叠
-    编辑前折叠 = false
-    清编辑态(恢复折叠: false)
+    if !保留编辑 {
+      编辑前折叠 = false
+      清编辑态(恢复折叠: false)
+    }
 
     // 空日记: 直接摆一个空节点, 进编辑态
     if 树.isEmpty {
@@ -1171,7 +1208,7 @@ struct 脑图V: View {
     }
     .padding(.leading, Theme.间距.s8)
     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-    .frame(height: 50)
+    .frame(height: 快捷栏高)
     .background(.bar)
     .overlay(alignment: .top) {
       Rectangle()
@@ -1276,6 +1313,13 @@ struct 脑图V: View {
       .frame(minHeight: 28)  // 最小 28, 大字号时跟着文字长高, 不剪字
       .background(Capsule().fill(选中 ? Theme.accent.opacity(0.15) : .clear))
   }
+}
+
+/// 换编辑行时, 旧行输入框多留一帧用的快照。
+private struct 换出编辑器 {
+  let id: String
+  let 文: String
+  let 多行: Bool
 }
 
 // MARK: - 两种样式共用的行数据

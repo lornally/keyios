@@ -10,6 +10,11 @@ struct KeyiosApp: App {  // App 是个协议(protocol), 这里表示 KeyiosApp �
       UserDefaults.standard.removeObject(forKey: "脑图样式")
       UserDefaults.standard.removeObject(forKey: "文字同色")
     }
+    // UI 测试用: 详情页写回时若退出编辑态, 键盘会收起再弹回.
+    // 设了 KEYIOS_EDIT_LOG 就把编辑态切换记进文件, 不设则什么都不做.
+    if let 路径 = ProcessInfo.processInfo.environment["KEYIOS_EDIT_LOG"] {
+      FileManager.default.createFile(atPath: 路径, contents: nil)
+    }
   }
 
   var body: some Scene {  // body 是 App 协议要求实现的计算属性, 相当于"必须重写的抽象成员"
@@ -24,6 +29,18 @@ struct KeyiosApp: App {  // App 是个协议(protocol), 这里表示 KeyiosApp �
       // 启动画面开始就是深色, 页面里不用再各写一遍 .preferredColorScheme(.dark)。
       // 闭包和 body 都只有一条表达式, Swift 允许省略 return, 直接把它当返回值
     }
+  }
+}
+
+/// UI 测试钩子: 记编辑态切换. 没设 KEYIOS_EDIT_LOG 时什么都不做。
+enum 测试编辑日志 {
+  private static let 路径 = ProcessInfo.processInfo.environment["KEYIOS_EDIT_LOG"]
+
+  static func 记(_ 行: String) {
+    guard let 路径, let 句柄 = FileHandle(forWritingAtPath: 路径) else { return }
+    句柄.seekToEndOfFile()
+    句柄.write(Data("\(行)\n".utf8))
+    try? 句柄.close()
   }
 }
 

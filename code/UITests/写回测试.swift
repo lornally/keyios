@@ -238,11 +238,11 @@ final class 写回测试: XCTestCase {
     XCTAssertTrue(写回行.waitForExistence(timeout: 30), "列表没出来")
     XCTAssertTrue(待办行.waitForExistence(timeout: 5), "带待办的日记没出来")
 
-    app.buttons["待办"].firstMatch.tap()
+    app.buttons["筛选待办"].firstMatch.tap()
     XCTAssertFalse(写回行.waitForExistence(timeout: 3), "待办筛选没滤掉无待办的")
     XCTAssertTrue(待办行.waitForExistence(timeout: 3), "待办日记被误滤")
 
-    app.buttons["待办"].firstMatch.tap()  // 再点一次 = 取消
+    app.buttons["筛选待办"].firstMatch.tap()  // 再点一次 = 取消
     XCTAssertTrue(写回行.waitForExistence(timeout: 5), "再点待办没取消筛选")
   }
 

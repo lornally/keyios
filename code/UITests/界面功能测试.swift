@@ -111,31 +111,23 @@ final class 界面功能测试: XCTestCase {
     ).firstMatch
     XCTAssertTrue(待办行.waitForExistence(timeout: 30), "列表没出来")
 
-    // 底部可见的两个
-    app.buttons["待办"].firstMatch.tap()
+    // 四个符号都在底栏, 不走 ···
+    app.buttons["筛选待办"].firstMatch.tap()
     XCTAssertTrue(待办行.waitForExistence(timeout: 3), "待办筛选没留下目标")
     XCTAssertFalse(持续行.waitForExistence(timeout: 2), "待办筛选没滤掉持续")
-    app.buttons["待办"].firstMatch.tap()  // 再点 = 取消
+    app.buttons["筛选待办"].firstMatch.tap()  // 再点 = 取消
 
-    app.buttons["持续"].firstMatch.tap()
+    app.buttons["筛选持续"].firstMatch.tap()
     XCTAssertTrue(持续行.waitForExistence(timeout: 3), "持续筛选没留下目标")
     XCTAssertFalse(待办行.waitForExistence(timeout: 2), "持续筛选没滤掉待办")
-    app.buttons["持续"].firstMatch.tap()
+    app.buttons["筛选持续"].firstMatch.tap()
 
-    // 窄屏收进 ··· 的两个
-    app.buttons["More"].firstMatch.tap()
-    let 暂缓 = app.buttons["暂缓"].firstMatch
-    XCTAssertTrue(暂缓.waitForExistence(timeout: 5), "··· 里没有暂缓")
-    暂缓.tap()
+    app.buttons["筛选暂缓"].firstMatch.tap()
     XCTAssertTrue(暂缓行.waitForExistence(timeout: 3), "暂缓筛选没留下目标")
     XCTAssertFalse(待办行.waitForExistence(timeout: 2), "暂缓筛选没滤掉待办")
-    app.buttons["More"].firstMatch.tap()
-    app.buttons["暂缓"].firstMatch.tap()  // 取消
+    app.buttons["筛选暂缓"].firstMatch.tap()
 
-    app.buttons["More"].firstMatch.tap()
-    let 完成 = app.buttons["完成"].firstMatch
-    XCTAssertTrue(完成.waitForExistence(timeout: 5), "··· 里没有完成")
-    完成.tap()
+    app.buttons["筛选完成"].firstMatch.tap()
     XCTAssertTrue(完成行.waitForExistence(timeout: 3), "完成筛选没留下目标")
     XCTAssertFalse(持续行.waitForExistence(timeout: 2), "完成筛选没滤掉持续")
   }

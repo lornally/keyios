@@ -13,6 +13,9 @@ import Observation
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// 行首两列(折叠 + 待办)的固定宽度.
+private let 前导列宽 = Theme.间距.s24 + Theme.间距.s40
+
 struct 脑图V: View {
 
   /// 点的是哪一篇 —— 标题用文件名, 正文按同名 .dog 从磁盘现读
@@ -402,7 +405,7 @@ struct 脑图V: View {
     内容(行)
       // 多行节点没有这个内边距时, 最后一行会直接贴住下面的分隔线
       .padding(.vertical, Theme.间距.s4)
-      .padding(.leading, Theme.间距.s24 * 2 + CGFloat(行.层) * Theme.间距.s24)  // 折叠列 + 缩进
+      .padding(.leading, 前导列宽 + CGFloat(行.层) * Theme.间距.s24)  // 折叠 + 待办 + 缩进
       // 行内容撑满系统默认行高, 竖线才能从行顶连到行底的分隔线
       .frame(maxWidth: .infinity, minHeight: 默认行高, alignment: .leading)
       // 分隔线的左起点对齐到本行的轴/主干；右边保持整行
@@ -429,7 +432,7 @@ struct 脑图V: View {
 
       for 层 in 行.竖线层 {
         let x =
-          Theme.间距.s24 * 2 + CGFloat(层) * Theme.间距.s24 + Theme.脑图.主干偏移
+          前导列宽 + CGFloat(层) * Theme.间距.s24 + Theme.脑图.主干偏移
         let 是直接父 = 层 == 行.层 - 1
 
         var 线 = Path()
@@ -533,18 +536,19 @@ struct 脑图V: View {
     if 编辑行id == nil {
       Button { 切待办(行.节点) } label: {
         if let 状态 = 行.节点.待办 {
+          // cat 的 SVG 是 24 viewBox 里画 16 的方框; 32 渲染出来约 21pt, 和提醒事项接近.
           Image(状态.图标名, bundle: CatAssets.bundle)
             .resizable()
-            .frame(width: 20, height: 20)
+            .frame(width: 32, height: 32)
         } else {
           // 列表(无框) = 圆点, 和未办框(空心方框)区分开.
           Circle()
             .fill(Color(uiColor: .tertiaryLabel))
-            .frame(width: 6, height: 6)
+            .frame(width: 8, height: 8)
         }
       }
       .buttonStyle(.plain)
-      .frame(width: Theme.间距.s24, height: Theme.间距.s24)
+      .frame(width: Theme.间距.s40, height: Theme.间距.s24)
       .contentShape(Rectangle())
       .accessibilityLabel(行.节点.待办?.rawValue ?? "列表")
       .accessibilityHint("切换待办状态")
@@ -1239,7 +1243,7 @@ private struct 行项: Identifiable {
 
   /// 父主干（也是本行竖线）的 x
   var 主干x: CGFloat {
-    Theme.间距.s24 * 2 + CGFloat(层) * Theme.间距.s24 - Theme.脑图.主干偏移
+    前导列宽 + CGFloat(层) * Theme.间距.s24 - Theme.脑图.主干偏移
   }
 
   /// 本行分隔线的左起点：一级从轴开始；其余让出圆角，接在主干拐弯后面

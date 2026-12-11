@@ -61,10 +61,9 @@ xcrun devicectl list devices --json-output "$DEVLIST" >/dev/null 2>&1 || {
   echo "devicectl 读不出设备列表。确认 Xcode 正常, iPhone 插着且已解锁。" >&2
   exit 1
 }
-# 输出 "<UDID> <devicectl identifier>"; DEVICE 可指定其中任意一个。
-# list 里的 connection.state 会滞后 (明明连着却写 disconnected), 所以这里只选设备,
-# 真正能不能用交给下面对单个设备的 device info details 判断。
-DEVICE_INFO=$(python3 -I - "$DEVLIST" "${DEVICE:-}" <<'PY'
+# 输出所有候选 "<UDID> <devicectl identifier>"; DEVICE 可指定其中任意一个。
+# list 里的 connection.state 会滞后, 真正能不能用交给 device info details 逐台判断。
+CANDIDATES=$(python3 -I - "$DEVLIST" "${DEVICE:-}" <<'PY'
 import json
 import sys
 
@@ -72,6 +71,7 @@ with open(sys.argv[1]) as f:
     devices = json.load(f)["result"]["devices"]
 
 want = (sys.argv[2] if len(sys.argv) > 2 else "").lower()
+found = False
 for d in devices:
     props = d.get("properties") or {}
     hw = props.get("hardware") or d.get("hardwareProperties") or {}
@@ -82,29 +82,71 @@ for d in devices:
     if want and want not in (udid.lower(), ident.lower()):
         continue
     print(udid, ident)
-    sys.exit(0)
+    found = True
 
-print(f"没找到真机 (DEVICE={sys.argv[2] or '未指定'})。", file=sys.stderr)
-sys.exit(3)
+if not found:
+    print(f"没找到真机 (DEVICE={sys.argv[2] or '未指定'})。", file=sys.stderr)
+    sys.exit(3)
 PY
 ) || exit 1
 
-BUILD_DEVICE=${DEVICE_INFO%% *}
-RUN_DEVICE=${DEVICE_INFO#* }
-echo "==> 真机 $BUILD_DEVICE"
+# 已配对 ≠ 现在能用。手机可能刚插线/刚解锁, 等最多 30 秒, 每 3 秒重查一次。
+BUILD_DEVICE=""
+RUN_DEVICE=""
+LAST_DETAILS=""
 
-# 已配对 ≠ 现在能用。不先拦一下, xcodebuild 只会甩一串 destination 错误。
-DEVICE_DETAILS=$(xcrun devicectl device info details --device "$BUILD_DEVICE" 2>&1) || {
-  echo "$DEVICE_DETAILS" >&2
-  echo "读不到设备信息。" >&2
-  exit 1
+检查已连接() {
+  while read -r UDID IDENT; do
+    [[ -z "$UDID" ]] && continue
+    local DETAILS
+    DETAILS=$(xcrun devicectl device info details --device "$UDID" 2>&1) || continue
+    if grep -q "Device State: connected" <<<"$DETAILS"; then
+      BUILD_DEVICE=$UDID
+      RUN_DEVICE=$IDENT
+      return 0
+    fi
+    LAST_DETAILS=$DETAILS
+  done <<<"$CANDIDATES"
+  return 1
 }
-if ! grep -q "Device State: connected" <<<"$DEVICE_DETAILS"; then
-  echo "设备 $BUILD_DEVICE 现在连不上:" >&2
-  grep -E "Device State|Pairing State|Last Connection Date" <<<"$DEVICE_DETAILS" >&2 || true
-  echo '插上数据线, 解锁 iPhone 并点"信任"。无线调试要先在 USB 连接时打开 "Connect via network" (Xcode > Window > Devices and Simulators)。' >&2
+
+# 公司 Wi-Fi 常屏蔽 mDNS, devicectl 就找不到无线 iPhone。
+# 现成工具会单播问手机 IP 的 _remotepairing, 再用 dns-sd -P 在 Mac 本地重播。
+try_wireless() {
+  local tool
+  tool=$(command -v iphone-wireless 2>/dev/null || true)
+  if [[ -z "$tool" && -x "$HOME/.local/bin/iphone-wireless" ]]; then
+    tool="$HOME/.local/bin/iphone-wireless"
+  fi
+  [[ -n "$tool" ]] || return 0
+  echo "==> 连不上, 试 iphone-wireless 修复无线发现 (同一 Wi-Fi; 首次会问手机 IP)"
+  "$tool" || echo "    iphone-wireless 没成功, 继续等"
+}
+
+if ! 检查已连接; then
+  try_wireless
+  if ! 检查已连接; then
+    echo "==> 没连上, 等 30 秒; 请解锁 iPhone / 插数据线 / 确认和 Mac 同一 Wi-Fi"
+    for _ in $(seq 1 10); do
+      printf '.'
+      sleep 3
+      检查已连接 && break
+    done
+    echo
+  fi
+fi
+
+if [[ -z "$BUILD_DEVICE" ]]; then
+  echo "没等到真机。最后看到的状态:" >&2
+  grep -E "Device State|Pairing State|Last Connection Date" <<<"$LAST_DETAILS" >&2 \
+    || echo "（读不到 device info details）" >&2
+  echo '插上数据线, 解锁 iPhone 并点"信任"; 无线调试要先在 USB 连过并打开 "Connect via network", 且和 Mac 同一 Wi-Fi。' >&2
+  echo "同一 Wi-Fi 还找不到, 多半是路由器的客户端隔离/访客网络; 直接插线最稳。" >&2
+  echo "公司 Wi-Fi 屏蔽 mDNS 时先跑 iphone-wireless; 首次输入手机 IP (设置→Wi-Fi→当前网络)。" >&2
+  echo "也可以直接从 TestFlight 装最新 build。" >&2
   exit 1
 fi
+echo "==> 真机 $BUILD_DEVICE"
 
 echo "==> 构建 ($CONFIG)"
 xcodebuild -project "$PROJECT.xcodeproj" -scheme "$SCHEME" -configuration "$CONFIG" \

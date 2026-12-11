@@ -805,6 +805,9 @@ struct 脑图V: View {
     编辑多行 = 编辑原文.contains("\n")
     待聚焦 = 节点.id
     编辑行id = 节点.id
+    // 状态切换会重解析, 同一行的 TextField 可能不重建, onAppear 不再触发;
+    // 显式把焦点拉回来, 键盘不收起.
+    DispatchQueue.main.async { 焦点 = 节点.id }
   }
 
   /// 提交当前编辑: 改原文行, 写盘, 重解析。返回 false = 写盘失败, 保持编辑态。

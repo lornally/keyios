@@ -85,6 +85,7 @@ struct Bar: ToolbarContent {
     } else {
       BarButton {
         Button(action: onSearch) { Image(systemName: "magnifyingglass") }
+        .accessibilityLabel("搜索")
       }
     }
 

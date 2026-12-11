@@ -339,13 +339,13 @@ enum dog解析 {
   /// 本行第一个可点的框词 (和展示同一套两端规则). 写回时按它替换/删除.
   static func 第一个框词(
     _ 文本: String
-  ) -> (词: String, 范围: Range<String.Index>, 状态: 待办状态)? {
+  ) -> (范围: Range<String.Index>, 状态: 待办状态)? {
     let 词们 = 分词(文本)
     guard 词们.count > 1 else { return nil }  // 单词节点是正文
     let (头, 尾) = 两端区(词们)
     for (k, 词) in 词们.enumerated() where k < 头 || k >= 尾 {
       guard 词.类 == .框, let 状态 = 框词状态(词.文) else { continue }
-      return (词.文, 词.范围, 状态)
+      return (词.范围, 状态)
     }
     return nil
   }
@@ -409,11 +409,7 @@ enum dog解析 {
   static func 链接们(_ 文本: String) -> [链接] {
     let 词们 = 分词(文本)
     guard !词们.isEmpty else { return [] }
-
-    var 头 = 0
-    while 头 < 词们.count, 词们[头].类 != .文 { 头 += 1 }
-    var 尾 = 词们.count
-    while 尾 > 头, 词们[尾 - 1].类 != .文 { 尾 -= 1 }
+    let (头, 尾) = 两端区(词们)
 
     return 词们.enumerated().compactMap { k, 词 in
       guard 词.类 == .链, k < 头 || k >= 尾 else { return nil }

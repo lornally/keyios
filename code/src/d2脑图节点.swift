@@ -5,7 +5,7 @@
 // ============================================================================
 
 /// 待办状态 (dog 词表 5 态: 待办/持续/暂缓/完成; 列表 = 无框).
-enum 待办状态: String, Equatable, Sendable {
+enum 待办状态: String, Sendable {
   case 待办
   case 持续
   case 暂缓
@@ -21,7 +21,7 @@ enum 待办状态: String, Equatable, Sendable {
     }
   }
 
-  /// 图标名 = 规范框词 (cat 的图标名). 当前只带这 4 个 imageset.
+  /// 图标名 = 规范框词 (cat 的图标名).
   var 图标名: String { 规范词 }
 
   /// 点一下的下一个状态; nil = 列表(无框).

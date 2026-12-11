@@ -5,9 +5,11 @@
 #   ./部署/release.sh                 归档 + 导出 + 上传
 #   ./部署/release.sh --no-upload     只归档 + 导出, 不传 (先本地看能不能签过)
 #
-# 版本号:
-#   VERSION=1.0.1 ./部署/release.sh   商店版本号 (默认 1.0.0)
-#   BUILD=123 ./部署/release.sh       构建号 (默认当前时间 YYYYMMDDHHMM, 只会越来越大)
+# 版本号 (TestFlight 里显示成 "26.12.11 (188)", 和 macOS 版 Keydog 一样的
+# 年月日 + 小构建号):
+#   商店版本号 default 当天日期, 同一天传多个包版本不变、只有括号里的构建号变大。
+#   VERSION=1.0.1 ./部署/release.sh   手动指定商店版本号
+#   BUILD=123 ./部署/release.sh       手动指定构建号 (默认从 ios-build-* tag 取最大+1, 1,2,3...)
 #
 # 上传用的是 macOS 打包那套 ASC API key (和 macOS 版 Keydog 同一把)。
 # 前提: App ID cn.isuyu.keyios 已在后台开好 iCloud + CloudDocuments,
@@ -24,14 +26,15 @@ KEY_ID=2286U5XBNK
 ISSUER=0dba0a22-a772-40a8-98c9-46d2b083856c
 API_KEY="$HOME/.private_keys/AuthKey_${KEY_ID}.p8"
 
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-$(date +%y.%-m.%-d)}"
 
-# 构建号: 每次构建从 git tag 领一个, 成功失败都算用掉。
-# tag 形如 ios-build-<数字>; 取已有最大值 + 1。
-# 没有 tag 时用当前时间戳打底 (保证比历史构建号大)。
+# 构建号: 1,2,3... 每次 +1 的小整数, 换版本也不重置 (macOS 版 188 就是这么来的)。
+# 记在本地 git tag ios-build-<数字>; 成功失败都算用掉。
+# 1.0.0 时代按时间戳烧的 202612111546/1547/1548 已作废: Apple 只要求同一个 version
+# 内 build 递增, 换 version (1.0.0 -> 26.12.11) 就能从小号重新开始。
 if [[ -z "${BUILD:-}" ]]; then
   LAST=$(git tag -l 'ios-build-*' | sed -n 's/^ios-build-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
-  BUILD=$(( ${LAST:-$(date +%Y%m%d%H%M)} + 1 ))
+  BUILD=$(( ${LAST:-0} + 1 ))
 fi
 TAG="ios-build-$BUILD"
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then

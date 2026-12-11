@@ -398,8 +398,9 @@ struct 脑图V: View {
   }
 
   private func 搜索标题(_ 节点: 脑图节点) -> String {
-    let 文 = [节点.时间, 节点.正文, 节点.图标]
-      .compactMap { $0 }
+    let 文 = [
+      节点.时间, 节点.正文, 节点.图标, 节点.待办?.rawValue, 节点.待办?.行动词,
+    ].compactMap { $0 }
       .filter { !$0.isEmpty }
       .joined(separator: " ")
     return 文.isEmpty ? "(空)" : 文

@@ -324,13 +324,23 @@ enum dog解析 {
     }
     let 时间 = 时间位.isEmpty ? nil : 时间位.map { 格式化(词们[$0].文) }.joined(separator: " ")
 
-    // 图标: 两端修饰符区里的所有图标词, 头在前. 多个用空格隔开, 显示时各画一个胶囊.
+    // 图标: 两端修饰符区里的非行动图标词, 头在前. 多个用空格隔开, 各画一个胶囊.
+    // 行动词 (todo/ing/睡眠/done…) 归待办状态, 不再画胶囊; 优先级低于框词.
     let 图标位 = (0..<头).filter { 词们[$0].类 == .图 } + (尾..<词们.count).filter { 词们[$0].类 == .图 }
-    let 图标 = 图标位.isEmpty ? nil : 图标位.map { 词们[$0].文 }.joined(separator: " ")
+    var 显示图标位: [Int] = []
+    var 行动状态: 待办状态? = nil
+    for k in 图标位 {
+      if let 状态 = 行动词状态(词们[k].文) {
+        if 行动状态 == nil { 行动状态 = 状态 }
+      } else {
+        显示图标位.append(k)
+      }
+    }
+    let 图标 = 显示图标位.isEmpty ? nil : 显示图标位.map { 词们[$0].文 }.joined(separator: " ")
 
     // 框词: 第一个决定左二待办框的状态; 所有框词都不进正文.
     let 框位 = (0..<头).filter { 词们[$0].类 == .框 } + (尾..<词们.count).filter { 词们[$0].类 == .框 }
-    let 待办 = 框位.first.flatMap { 框词状态(词们[$0].文) }
+    let 待办 = 框位.first.flatMap { 框词状态(词们[$0].文) } ?? 行动状态
 
     // 正文: 原文去掉拆走的戳/框/图标. 链接原样留着.
     let 去 = Set(时间位 + 图标位 + 框位)
@@ -341,6 +351,11 @@ enum dog解析 {
   /// 框词 → 状态 (别名先经词表落到规范图标名).
   private static func 框词状态(_ 框词: String) -> 待办状态? {
     图标词[框词].flatMap(待办状态.从图标名)
+  }
+
+  /// 行动图标词 (平词) → 状态; 非行动图标返回 nil.
+  private static func 行动词状态(_ 词: String) -> 待办状态? {
+    待办状态.从行动图标词(词)
   }
 
   /// 本行第一个可点的框词 (和展示同一套两端规则). 写回时按它替换/删除.
@@ -357,7 +372,7 @@ enum dog解析 {
     return nil
   }
 
-  /// 本行第一个尾缀行动图标词 (todo/done/ing/hold...). 汇总页打钩时原位换词.
+  /// 本行第一个行动图标词 (平词状态). 写回时按它原位替换/删除.
   static func 第一个行动图标词(
     _ 文本: String
   ) -> (范围: Range<String.Index>, 状态: 待办状态)? {
@@ -365,7 +380,7 @@ enum dog解析 {
     guard 词们.count > 1 else { return nil }  // 单词节点是正文
     let (头, 尾) = 两端区(词们)
     for (k, 词) in 词们.enumerated() where k < 头 || k >= 尾 {
-      guard 词.类 == .图, let 状态 = 待办状态.从行动图标词(词.文) else { continue }
+      guard 词.类 == .图, let 状态 = 行动词状态(词.文) else { continue }
       return (词.范围, 状态)
     }
     return nil
@@ -389,6 +404,22 @@ enum dog解析 {
     for (k, 词) in 词们.enumerated() where (k < 头 || k >= 尾) && 词.类 == .框 {
       位.append(k)
     }
+    guard !位.isEmpty else { return 文本 }
+    return 去掉(文本, 词们: 词们, 位: Set(位))
+      .trimmingCharacters(in: 两端空白)
+  }
+
+  /// 去掉内容里所有行动图标词 (框词/行首符号不管). 保留首个 = 只删后面的.
+  static func 去行动图标词(_ 文本: String, 保留首个: Bool = false) -> String {
+    let 词们 = 分词(文本)
+    guard 词们.count > 1 else { return 文本 }  // 单词节点是正文
+    let (头, 尾) = 两端区(词们)
+    var 位: [Int] = []
+    for (k, 词) in 词们.enumerated()
+    where (k < 头 || k >= 尾) && 词.类 == .图 && 行动词状态(词.文) != nil {
+      位.append(k)
+    }
+    if 保留首个, !位.isEmpty { 位.removeFirst() }
     guard !位.isEmpty else { return 文本 }
     return 去掉(文本, 词们: 词们, 位: Set(位))
       .trimmingCharacters(in: 两端空白)

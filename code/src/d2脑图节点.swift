@@ -56,13 +56,13 @@ enum 待办状态: String, Sendable {
     }
   }
 
-  /// 框词 → 状态. 别名先经 Cat.keywords 落到规范图标名, 再进这里.
+  /// 框词 / 行动图标名 → 状态. 别名先经 Cat.keywords 落到规范图标名, 再进这里.
   static func 从图标名(_ 名: String) -> 待办状态? {
     switch 名 {
-    case "未办框", "待定框": .待办
-    case "进行框": .持续
-    case "暂缓框": .暂缓
-    case "已办框": .完成
+    case "未办框", "待定框", "todo", "沙漏", "沙漏2", "沙漏3": .待办
+    case "进行框", "ing": .持续
+    case "暂缓框", "睡眠": .暂缓
+    case "已办框", "方格旗右杆": .完成
     default: nil
     }
   }
@@ -77,17 +77,9 @@ enum 待办状态: String, Sendable {
     }
   }
 
-  /// 尾缀行动图标词 → 状态. 词先经 Cat.keywords 落到规范图标名.
-  /// 平词在 dog 里是普通状态图标 (不是可点的框词), 汇总页把它们和框词当同一状态轴.
+  /// 行动图标词 → 状态. 词先经 Cat.keywords 落到规范图标名, 再和框词共用一张表.
   static func 从行动图标词(_ 词: String) -> 待办状态? {
-    guard let 名 = Cat.keywords[词] else { return nil }
-    return switch 名 {
-    case "todo", "沙漏", "沙漏3": .待办  // 待定/pending 并入待办
-    case "ing": .持续
-    case "睡眠": .暂缓
-    case "方格旗右杆": .完成
-    default: nil
-    }
+    Cat.keywords[词].flatMap(从图标名)
   }
 }
 

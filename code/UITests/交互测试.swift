@@ -40,6 +40,7 @@ final class 交互测试: XCTestCase {
         建个规则
         摘要里面如果位置不够
         首页列表信息精简
+      10:13 买菜 todo
       """.write(
         to: 目录.appendingPathComponent("交互测试.dog"), atomically: true, encoding: .utf8)
 
@@ -152,6 +153,34 @@ final class 交互测试: XCTestCase {
     ).firstMatch
     XCTAssertTrue(
       重开行.buttons["待办"].waitForExistence(timeout: 5), "重开后待办状态丢了")
+  }
+
+  /// 平词 todo 也显示成左二待办框; 点击原位换平词, 不写成行首符。
+  func test平词也是待办框() throws {
+    _ = 进详情页()
+    let 文件 = 目录.appendingPathComponent("交互测试.dog")
+
+    let 行 = app.cells.containing(
+      NSPredicate(format: "label CONTAINS %@", "买菜")
+    ).firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 5), "找不到买菜")
+    var 框 = 行.buttons["待办"].firstMatch
+    XCTAssertTrue(框.waitForExistence(timeout: 5), "平词没有落成待办框")
+
+    for (状态, 词) in [("持续", "ing"), ("暂缓", "hold"), ("完成", "done")] {
+      框.tap()
+      XCTAssertTrue(行.buttons[状态].waitForExistence(timeout: 5), "点完应该是\(状态)")
+      let 文本 = try String(contentsOf: 文件, encoding: .utf8)
+      XCTAssertTrue(文本.contains("10:13 买菜 \(词)"), "平词没原位写回: \(文本)")
+      XCTAssertFalse(文本.contains("+ 10:13 买菜"), "不该转成行首符: \(文本)")
+      框 = 行.buttons[状态].firstMatch
+    }
+
+    // 第四下: 完成 → 列表, 平词删掉。
+    框.tap()
+    XCTAssertTrue(行.buttons["列表"].waitForExistence(timeout: 5))
+    let 文本 = try String(contentsOf: 文件, encoding: .utf8)
+    XCTAssertTrue(文本.hasSuffix("\n10:13 买菜"), "没还原成正文: \(文本)")
   }
 
   /// 键盘快捷栏四个状态按钮: 直接替换, 不追加。

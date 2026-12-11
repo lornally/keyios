@@ -263,11 +263,9 @@ final class 写回测试: XCTestCase {
 
     print("=== 列表按钮 ===")
     print(app.buttons.allElementsBoundByIndex.map(\.label))
-    let 更多 = app.buttons["More"].firstMatch
-    XCTAssertTrue(更多.waitForExistence(timeout: 5), "找不到 ···")
-    更多.tap()
+    // 回收站已经挪到右上角气泡, 不再在底栏 ··· 里。
     let 回收 = app.buttons["回收站"].firstMatch
-    XCTAssertTrue(回收.waitForExistence(timeout: 5), "··· 里没有回收站")
+    XCTAssertTrue(回收.waitForExistence(timeout: 5), "右上角没有回收站气泡")
     回收.tap()
 
     let 恢复 = app.buttons["恢复"].firstMatch

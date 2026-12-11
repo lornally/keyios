@@ -110,6 +110,11 @@ struct 列表v: View {
         Theme.background.ignoresSafeArea()
         listContent
       }
+      // 右上角回收站气泡。回收站是低频操作, 不占底栏位置 —— 这是"头部不放
+      // 点击区"的唯一例外 (见 设计/P1列表页.dog)。列表从它下面滚过去。
+      .overlay(alignment: .topTrailing) {
+        回收站气泡
+      }
 
       // ── 搜索：交给系统，不自己写 ──
       // `.searchable` 是系统给的搜索能力：搜索框长什么样、放在屏幕哪儿、
@@ -147,8 +152,7 @@ struct 列表v: View {
           筛选: 筛选,
           onSearch: { isSearching = true },
           onNew: { 新建今天() },
-          on筛选: { 筛选 = $0 },
-          on回收站: { 显示回收站 = true }
+          on筛选: { 筛选 = $0 }
         )
       }
       // 底栏按钮的白色在 p1_底部按钮.swift 的 BarButton 里各自 tint。
@@ -195,6 +199,25 @@ struct 列表v: View {
         出错 = 提示(标题: "新建失败", 说明: error.localizedDescription)
       }
     }
+  }
+
+  // MARK: - 回收站气泡
+
+  /// 右上角的玻璃气泡, 只放图标不放文字。
+  /// 44×44 是系统最小点击区; 图标用白色, 和底栏同色。
+  private var 回收站气泡: some View {
+    Button { 显示回收站 = true } label: {
+      Image(systemName: "trash")
+        .font(.system(size: 17, weight: .medium))
+        .foregroundStyle(Theme.底部胶囊)
+        .frame(width: 44, height: 44)
+        .background(.ultraThinMaterial, in: Circle())
+        .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("回收站")
+    .padding(.top, Theme.间距.s8)
+    .padding(.trailing, Theme.间距.s16)
   }
 
   // MARK: - 列表本体

@@ -35,8 +35,11 @@ struct 列表v: View {
   @State private var 新建中 = false
   @State private var 待删: 日记?
   @State private var 筛选: 待办状态?
-  /// 当前状态下跨文件的待办汇总 (只读)。筛选为空时是空数组。
+  /// 当前状态下跨文件的待办汇总。筛选为空时是空数组。
+  /// 进筛选时建一次快照, 之后点框只改行本身, 不重建 —— 行不消失。
   @State private var 汇总: [待办汇总.块] = []
+  /// 正在写回的行 (id)。挡住连点: 第二次点要等第一次写完重读。
+  @State private var 写回中: Set<String> = []
   @State private var 显示回收站 = false
 
   /// 分组用的日期: 文件名里的日期优先, 解不出来就用文件的修改时间。
@@ -159,9 +162,13 @@ struct 列表v: View {
       .onAppear {
         if 出现过 { Task { await 重读() } } else { 出现过 = true }
       }
-      // 筛选切换 = 进入/退出某状态的汇总; 日记表变了 (读完/重读) 就重建。
+      // 筛选切换 = 进入/退出某状态的汇总, 这时才按当时的状态重新过滤。
       .onChange(of: 筛选, initial: true) { _, 新 in 重建汇总(新) }
-      .onChange(of: 日记表) { _, _ in 重建汇总(筛选) }
+      // 汇总里行是快照: 写回后的重读不让它进出。
+      // 只有还没建好时 (数据晚于筛选到达) 才补建。
+      .onChange(of: 日记表) { _, _ in
+        if 筛选 != nil, 汇总.isEmpty { 重建汇总(筛选) }
+      }
       .alert(
         出错?.标题 ?? "出错了",
         isPresented: Binding(
@@ -296,7 +303,8 @@ struct 列表v: View {
   // MARK: - 状态汇总 (选了状态时)
 
   /// 跨文件按条聚合, 按来源文件分块。
-  /// 点左边 checkbox 打钩 (完成 ⇄ 待办); 点行回原文定位, 不进编辑。
+  /// 点左边 checkbox 打钩 (完成 ⇄ 待办), 行留在原地并换成新状态图标;
+  /// 点行回原文定位, 不进编辑。退出筛选后下次进来才按状态重新过滤。
   @ViewBuilder
   private var 汇总列表: some View {
     if 显示块们.isEmpty {
@@ -309,19 +317,19 @@ struct 列表v: View {
         ForEach(显示块们) { 块 in
           Section {
             ForEach(块.项们) { 项 in
-              if let 日记 = 日记表[项.文件名], let 状态 = 筛选 {
+              if let 日记 = 日记表[项.文件名] {
                 HStack(alignment: .top, spacing: Theme.间距.s4) {
                   Button {
                     切状态(项)
                   } label: {
-                    Image(状态.图标名, bundle: CatAssets.bundle)
+                    Image(项.状态.图标名, bundle: CatAssets.bundle)
                       .resizable()
                       .frame(width: 20, height: 20)
                       .padding(.top, 1)
                       .frame(width: 44, height: 44, alignment: .top)
                   }
                   .buttonStyle(.plain)
-                  .accessibilityLabel(状态 == .完成 ? "取消完成" : "标记完成")
+                  .accessibilityLabel(项.状态 == .完成 ? "取消完成" : "标记完成")
                   .accessibilityHint("改源文件的状态")
                   .accessibilityIdentifier("汇总勾选-\(项.id)")
 
@@ -367,21 +375,40 @@ struct 列表v: View {
     汇总 = 待办汇总.构建(日记们: 按日期排, 目标状态: 新)
   }
 
-  /// 汇总行的 checkbox: 完成 ⇄ 待办, 写回源文件后重读。
+  /// 汇总行的 checkbox: 当前是完成就退回待办, 否则标完成。
+  /// 写完只改这一行的状态和原文, 不重建汇总 —— 行留在原地, 可以继续点。
   private func 切状态(_ 项: 待办汇总.项) {
-    guard let 状态 = 筛选, let 日记 = 日记表[项.文件名], let 全文 = 日记.全文,
-      let 文件 = 日记.文件
+    guard !写回中.contains(项.id),
+      let 日记 = 日记表[项.文件名], let 全文 = 日记.全文, let 文件 = 日记.文件
     else { return }
-    let 目标: 待办状态 = 状态 == .完成 ? .待办 : .完成
+    let 目标: 待办状态 = 项.状态 == .完成 ? .待办 : .完成
+    // ponytail: 用列表快照写; 要防 Mac 同时改, 再加 mtime/内容校验
+    guard let 新内容 = dog写回.设待办内容(项.原文, 目标: 目标),
+      let 新文本 = dog写回.切汇总(全文, 行: 项.源行, 原文: 项.原文, 目标: 目标)
+    else { return }
+
+    写回中.insert(项.id)
     Task {
-      // ponytail: 用列表快照写; 要防 Mac 同时改, 再加 mtime/内容校验
-      guard let 新文本 = dog写回.切汇总(全文, 行: 项.源行, 原文: 项.原文, 目标: 目标)
-      else { return }
+      defer { 写回中.remove(项.id) }
       do {
         try dog写回.写(新文本, 到: 文件)
+        改汇总行(项.id) {
+          $0.状态 = 目标
+          $0.原文 = 新内容
+        }
         await 重读()
       } catch {
         出错 = 提示(标题: "改状态失败", 说明: error.localizedDescription)
+      }
+    }
+  }
+
+  /// 只改汇总里的一条 (按 id), 不动它所在的位置。
+  private func 改汇总行(_ id: String, _ 改: (inout 待办汇总.项) -> Void) {
+    for b in 汇总.indices {
+      if let i = 汇总[b].项们.firstIndex(where: { $0.id == id }) {
+        改(&汇总[b].项们[i])
+        return
       }
     }
   }

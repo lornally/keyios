@@ -134,6 +134,7 @@ final class 界面功能测试: XCTestCase {
   }
 
   /// 汇总页打钩: 完成 ⇄ 待办, 原位改尾缀平词 (todo→done), 不新增第二种标记。
+  /// 点完行留在当前汇总里并换成新状态图标; 退出筛选重进才按状态过滤。
   func test汇总打钩写回() throws {
     let 筛选待办 = app.buttons["筛选待办"].firstMatch
     XCTAssertTrue(筛选待办.waitForExistence(timeout: 30), "底栏没出来")
@@ -147,19 +148,58 @@ final class 界面功能测试: XCTestCase {
     let 勾选 = app.buttons["汇总勾选-甲#0"].firstMatch
     XCTAssertTrue(勾选.waitForExistence(timeout: 5), "找不到汇总里的 checkbox")
     勾选.tap()
-    XCTAssertFalse(行.waitForExistence(timeout: 5), "打钩后买牛奶还留在待办汇总")
 
+    // 写完 = 图标变完成, 但这一行还留在「待办」汇总里。
+    XCTAssertTrue(等标签(勾选, "取消完成"), "打钩后图标没变成完成")
     let 文件 = 目录.appendingPathComponent("甲.dog")
-    let 文本 = try String(contentsOf: 文件, encoding: .utf8)
+    let 文本 = 读(文件)
     XCTAssertTrue(文本.contains("done"), "没原位写成 done: \(文本)")
     XCTAssertFalse(文本.contains("+ "), "不该新增行首符: \(文本)")
+    sleep(1)  // 等重读落定; 旧实现会在这之后把行刷掉
+    XCTAssertTrue(行.exists, "打钩后买牛奶不该从待办汇总消失")
 
+    // 再点一下: 切回待办, 行仍在原地。
+    勾选.tap()
+    XCTAssertTrue(等标签(勾选, "标记完成"), "取消完成后图标没变回待办")
+    let 回来 = 读(文件)
+    XCTAssertTrue(回来.contains("todo"), "取消完成没写回 todo: \(回来)")
+    XCTAssertTrue(行.exists, "取消完成后买牛奶不该消失")
+
+    // 再切成完成, 退出筛选; 重开保证读到最新磁盘, 再进完成: 这时才按状态过滤。
+    勾选.tap()
+    XCTAssertTrue(等标签(勾选, "取消完成"), "第三次点击没变回完成")
+    XCTAssertTrue(读(文件).contains("done"), "第三次点击没写回 done")
+    筛选待办.tap()
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(app.buttons["筛选完成"].waitForExistence(timeout: 30), "底栏没出来")
     app.buttons["筛选完成"].firstMatch.tap()
     XCTAssertTrue(行.waitForExistence(timeout: 5), "完成汇总里没有买牛奶")
-    app.buttons["汇总勾选-甲#0"].firstMatch.tap()
-    XCTAssertFalse(行.waitForExistence(timeout: 5), "取消完成没把它移出完成汇总")
-    let 回来 = try String(contentsOf: 文件, encoding: .utf8)
-    XCTAssertTrue(回来.contains("todo"), "取消完成没写回 todo: \(回来)")
+
+    // 在完成汇总里打钩 = 退回待办; 行同样留在原地, 不消失。
+    let 完成勾选 = app.buttons["汇总勾选-甲#0"].firstMatch
+    XCTAssertTrue(完成勾选.waitForExistence(timeout: 5), "找不到完成汇总里的 checkbox")
+    完成勾选.tap()
+    XCTAssertTrue(等标签(完成勾选, "标记完成"), "完成汇总里打钩后图标没变回待办")
+    XCTAssertTrue(读(文件).contains("todo"), "完成汇总里取消完成没写回 todo")
+    sleep(1)
+    XCTAssertTrue(行.exists, "完成汇总里打钩后买牛奶不该消失")
+  }
+
+  /// 等控件标签变成指定值 (写回是 Task, 点完不能马上读)。
+  private func 等标签(
+    _ 元素: XCUIElement, _ 标签: String, timeout: TimeInterval = 5
+  ) -> Bool {
+    let 止 = Date().addingTimeInterval(timeout)
+    repeat {
+      if 元素.label == 标签 { return true }
+      Thread.sleep(forTimeInterval: 0.05)
+    } while Date() < 止
+    return false
+  }
+
+  private func 读(_ 文件: URL) -> String {
+    (try? String(contentsOf: 文件, encoding: .utf8)) ?? ""
   }
 
   /// 汇总点一行: 回到原文定位, 只高亮, 不进编辑 (不能弹键盘)。

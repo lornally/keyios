@@ -260,4 +260,54 @@ final class 界面功能测试: XCTestCase {
     XCTAssertTrue(
       读(目录.appendingPathComponent("甲.dog")).contains("todo"), "没写回 todo")
   }
+
+  /// 整行增删后刷新: 不能把占用了旧行号的另一条错误地带进当前状态视图。
+  func test汇总整行增删后不认错行() throws {
+    try "10:00 别的事\n10:14 todo 结构牛奶\n10:30 ing 别的状态".write(
+      to: 目录.appendingPathComponent("结构.dog"), atomically: true, encoding: .utf8)
+    app.terminate()
+    app.launch()
+
+    let 筛选 = app.buttons["筛选待办"].firstMatch
+    XCTAssertTrue(筛选.waitForExistence(timeout: 30), "底栏没出来")
+    筛选.tap()
+
+    let 行 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "结构牛奶")
+    ).firstMatch
+    XCTAssertTrue(行.waitForExistence(timeout: 5), "汇总里没有结构牛奶")
+    let 勾选 = app.buttons["汇总勾选-结构#1"].firstMatch
+    XCTAssertTrue(勾选.waitForExistence(timeout: 5), "找不到结构牛奶的 checkbox")
+    勾选.tap()  // 变成完成, 行留在汇总
+    XCTAssertTrue(等标签(勾选, "取消完成"), "打钩没生效")
+
+    // 进详情, 删掉上面那一行 —— 结构牛奶的源行从 1 变 0, 「别的状态」占了旧行号 1。
+    行.tap()
+    XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 15), "详情页没打开")
+    let 别的事 = app.staticTexts.matching(
+      NSPredicate(format: "label CONTAINS %@", "别的事")
+    ).firstMatch
+    XCTAssertTrue(别的事.waitForExistence(timeout: 5), "详情里没有别的事")
+    别的事.swipeLeft()
+    let 删 = app.buttons["删除"].firstMatch
+    XCTAssertTrue(删.waitForExistence(timeout: 5), "左滑没出删除")
+    删.tap()
+    sleep(1)
+    let 文件 = 目录.appendingPathComponent("结构.dog")
+    let 文 = 读(文件)
+    XCTAssertEqual(文, "10:14 done 结构牛奶\n10:30 ing 别的状态", "删完文件不对: \(文)")
+
+    app.navigationBars.buttons.firstMatch.tap()  // 返回汇总
+    // 没被结构改动的那条照常在。
+    let 买牛奶 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "买牛奶")
+    ).firstMatch
+    XCTAssertTrue(买牛奶.waitForExistence(timeout: 10), "没改动的行不该消失")
+    // 旧行号现在被「别的状态」占了; 它没进过汇总, 也不该因为行号巧合被认进来。
+    XCTAssertFalse(
+      app.cells.buttons.matching(
+        NSPredicate(format: "label CONTAINS %@", "别的状态")
+      ).firstMatch.waitForExistence(timeout: 2),
+      "占用了旧行号的条目被错误保留")
+  }
 }

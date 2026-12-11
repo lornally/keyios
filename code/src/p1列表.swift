@@ -163,12 +163,11 @@ struct 列表v: View {
         if 出现过 { Task { await 重读() } } else { 出现过 = true }
       }
       // 筛选切换 = 进入/退出某状态的汇总, 这时才按当时的状态重新过滤。
-      .onChange(of: 筛选, initial: true) { _, 新 in 重建汇总(新) }
-      // 日记表重读 (从详情返回/前台切回) 后刷新汇总内容:
-      // 已在汇总里的行保留 (状态可能已经变了), 内容/状态用新解析的。
-      .onChange(of: 日记表) { _, _ in
-        重建汇总(筛选, 保留: Set(汇总.flatMap { $0.项们.map(\.id) }))
-      }
+      // 不要 initial: 从详情返回时列表会再触发一次, 会把保留的行清掉。
+      .onChange(of: 筛选) { _, 新 in 重建汇总(新) }
+      // 日记表重读 (从详情返回/前台切回) 后刷新汇总:
+      // 同一行同一正文的保留 (原地打钩), 其余按新文件重新过滤。
+      .onChange(of: 日记表) { _, _ in 重建汇总(筛选, 保留: 汇总) }
       .alert(
         出错?.标题 ?? "出错了",
         isPresented: Binding(
@@ -369,7 +368,7 @@ struct 列表v: View {
     }
   }
 
-  private func 重建汇总(_ 新: 待办状态?, 保留: Set<String> = []) {
+  private func 重建汇总(_ 新: 待办状态?, 保留: [待办汇总.块] = []) {
     guard let 新 else {
       if !汇总.isEmpty { 汇总 = [] }
       return

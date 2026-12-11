@@ -3,8 +3,9 @@
 // ============================================================================
 // 设计要点：
 //   * 背景黑，主色绿
-//   * **头部不放任何点击区**（为了单手操作），所有操作都在底部浮动条上
+//   * **头部不放任何点击区**（为了单手操作；回收站气泡是唯一例外）
 //   * 列表全屏，每行 = 文件名（缩减过）+ 最多 3 条摘要
+//   * 底栏四个符号 = 四个状态; 点一下切换成该状态的跨文件汇总, 再点回到日记列表
 //
 // 这一页还负责"当爹"：底部条上的搜索/新建、列表行的点击，都由它来响应。
 // ============================================================================
@@ -33,6 +34,8 @@ struct 列表v: View {
   @State private var 新建中 = false
   @State private var 待删: 日记?
   @State private var 筛选: 列表筛选?
+  /// 当前状态下跨文件的待办汇总 (只读)。筛选为空时是空数组。
+  @State private var 汇总: [待办汇总.块] = []
   @State private var 显示回收站 = false
 
   /// 分组用的日期: 文件名里的日期优先, 解不出来就用文件的修改时间。
@@ -54,26 +57,17 @@ struct 列表v: View {
     }
   }
 
-  /// 按搜索词过滤后的列表。
-  /// 平时原样返回；搜索时只留对得上的行。
-  /// `guard` = "不满足就立刻返回"，省掉一层 if 嵌套。
+  /// 搜索时只留对得上的日记。状态筛选不再过滤文件 —— 它切换成按条汇总的视图。
   private var 过滤后: [日记] {
-    var 结果 = 按日期排
-    if isSearching, !searchText.isEmpty {
-      结果 = 结果.filter { d in
-        d.文件名.contains(searchText)  // 磁盘文件名
-          || 日记名f.缩写(d.文件名).contains(searchText)  // 缩减后的名字
-          || d.摘要.contains { $0.contains(searchText) }  // 任一条摘要
-      }
+    guard 搜索中 else { return 按日期排 }
+    return 按日期排.filter { d in
+      d.文件名.contains(searchText)  // 磁盘文件名
+        || 日记名f.缩写(d.文件名).contains(searchText)  // 缩减后的名字
+        || d.摘要.contains { $0.contains(searchText) }  // 任一条摘要
     }
-    if let 筛选 {
-      结果 = 结果.filter { d in
-        let 文 = d.搜索 + " " + d.文件名 + " " + d.摘要.joined(separator: " ")
-        return 筛选.关键词.contains { 文.localizedCaseInsensitiveContains($0) }
-      }
-    }
-    return 结果
   }
+
+  private var 搜索中: Bool { isSearching && !searchText.isEmpty }
 
   /// 分块顺序: 本周在最前, 其余按月倒序。
   /// 今年的月份标题只写「11月」; 去年及更早写「2025年12月」。
@@ -127,7 +121,9 @@ struct 列表v: View {
       //
       // `isPresented: $isSearching` 让我们能从外面控制"搜索开不开"，
       // 底部那个放大镜按钮就是靠它把搜索唤起/收起的。
-      .searchable(text: $searchText, isPresented: $isSearching, prompt: "搜索日记")
+      .searchable(
+        text: $searchText, isPresented: $isSearching,
+        prompt: Text(筛选 == nil ? "搜索日记" : "搜索条目"))
       // 让搜索平时"收成一个按钮"，点开才展开成输入框。
       // 不加这行的话它会常驻占着屏幕底部一整条（之前的截图就是这样）。
       .modifier(MinimizedSearchField())
@@ -137,6 +133,7 @@ struct 列表v: View {
         脑图V(
           日记: 目标.日记,
           聚焦行: 目标.聚焦行,
+          聚焦进编辑: 目标.聚焦进编辑,
           打开文件: { 名 in
             路径.append(打开目标(日记: 日记(文件名: 名, 摘要: [])))
           })
@@ -161,6 +158,9 @@ struct 列表v: View {
       .onAppear {
         if 出现过 { Task { await 重读() } } else { 出现过 = true }
       }
+      // 筛选切换 = 进入/退出某状态的汇总; 日记表变了 (读完/重读) 就重建。
+      .onChange(of: 筛选, initial: true) { _, 新 in 重建汇总(新) }
+      .onChange(of: 日记表) { _, _ in 重建汇总(筛选) }
       .alert(
         出错?.标题 ?? "出错了",
         isPresented: Binding(
@@ -224,16 +224,31 @@ struct 列表v: View {
 
   @ViewBuilder
   private var listContent: some View {
-    if 分块.isEmpty {
-      if 日记表.isEmpty {
-        空日记视图
-      } else {
-        空筛选视图
-      }
+    if 筛选 != nil {
+      汇总列表
+    } else if !分块.isEmpty {
+      日记列表
+    } else if 日记表.isEmpty {
+      空日记视图
     } else {
-      // 分块 + 吸顶标题 + 行间发丝线 + 整块圆角, 都是 List(.insetGrouped) 自带的行为,
-      // 不用自己拼 ScrollView。
-      List {
+      空搜索视图
+    }
+  }
+
+  /// 目录里有日记, 但搜索没命中: 不说"还没有日记"。
+  private var 空搜索视图: some View {
+    ContentUnavailableView(
+      "没有匹配",
+      systemImage: "line.3.horizontal.decrease.circle",
+      description: Text("换个词，或取消搜索"))
+  }
+
+  // MARK: - 日记列表 (没选状态时)
+
+  private var 日记列表: some View {
+    // 分块 + 吸顶标题 + 行间发丝线 + 整块圆角, 都是 List(.insetGrouped) 自带的行为,
+    // 不用自己拼 ScrollView。
+    List {
       ForEach(分块) { 块 in
         Section {
           ForEach(块.日记们) { d in
@@ -275,7 +290,63 @@ struct 列表v: View {
     } message: { d in
       Text("\(日记名f.缩写(d.文件名)) 会移到回收站。")
     }
+  }
+
+  // MARK: - 状态汇总 (选了状态时)
+
+  /// 跨文件按条聚合, 按来源文件分块。第一版只读: 点行回到原文定位, 不改状态。
+  @ViewBuilder
+  private var 汇总列表: some View {
+    if 显示块们.isEmpty {
+      ContentUnavailableView(
+        搜索中 ? "没有匹配" : "没有\(筛选?.rawValue ?? "")",
+        systemImage: "checklist",
+        description: Text(搜索中 ? "换个词，或取消搜索" : "这个状态的条目会出现在这里"))
+    } else {
+      List {
+        ForEach(显示块们) { 块 in
+          Section {
+            ForEach(块.项们) { 项 in
+              if let 日记 = 日记表[项.文件名] {
+                NavigationLink(
+                  value: 打开目标(日记: 日记, 聚焦行: 项.源行, 聚焦进编辑: false)
+                ) {
+                  汇总行V(项: 项, 状态: 筛选?.对应状态)
+                }
+              }
+            }
+          } header: {
+            Text(块.标题)
+              .font(.footnote.weight(.semibold))
+              .foregroundStyle(Theme.secondaryText)
+              .textCase(nil)
+          }
+        }
+      }
+      .listStyle(.insetGrouped)
+      .listSectionSpacing(.compact)
     }
+  }
+
+  /// 汇总只按搜索词再滤一层; 不改状态视图本身。
+  private var 显示块们: [待办汇总.块] {
+    guard 搜索中 else { return 汇总 }
+    return 汇总.compactMap { 块 in
+      let 项们 = 块.项们.filter { 项 in
+        项.正文.localizedCaseInsensitiveContains(searchText)
+          || (项.父?.正文.localizedCaseInsensitiveContains(searchText) ?? false)
+          || 项.子.contains { $0.正文.localizedCaseInsensitiveContains(searchText) }
+      }
+      return 项们.isEmpty ? nil : 待办汇总.块(文件名: 块.文件名, 标题: 块.标题, 项们: 项们)
+    }
+  }
+
+  private func 重建汇总(_ 新: 列表筛选?) {
+    guard let 新 else {
+      if !汇总.isEmpty { 汇总 = [] }
+      return
+    }
+    汇总 = 待办汇总.构建(日记们: 按日期排, 目标状态: 新.对应状态)
   }
 
   private func 删除(_ d: 日记) {
@@ -324,12 +395,6 @@ struct 列表v: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
-  private var 空筛选视图: some View {
-    ContentUnavailableView(
-      "没有匹配",
-      systemImage: "line.3.horizontal.decrease.circle",
-      description: Text("换个词，或取消筛选"))
-  }
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -339,6 +404,8 @@ struct 列表v: View {
 private struct 打开目标: Hashable {
   let 日记: 日记
   var 聚焦行: Int? = nil
+  /// 汇总跳转 = false: 只滚到并高亮那一行, 不进编辑态。
+  var 聚焦进编辑: Bool = true
 }
 
 private struct 提示 {

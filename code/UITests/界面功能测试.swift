@@ -97,38 +97,59 @@ final class 界面功能测试: XCTestCase {
   }
 
   func test四个筛选() {
-    let 待办行 = app.cells.buttons.matching(
+    let 待办项 = app.cells.buttons.matching(
       NSPredicate(format: "label CONTAINS %@", "买牛奶")
     ).firstMatch
-    let 持续行 = app.cells.buttons.matching(
+    let 持续项 = app.cells.buttons.matching(
       NSPredicate(format: "label CONTAINS %@", "写代码")
     ).firstMatch
-    let 暂缓行 = app.cells.buttons.matching(
+    let 暂缓项 = app.cells.buttons.matching(
       NSPredicate(format: "label CONTAINS %@", "等一下")
     ).firstMatch
-    let 完成行 = app.cells.buttons.matching(
+    let 完成项 = app.cells.buttons.matching(
       NSPredicate(format: "label CONTAINS %@", "干完了")
     ).firstMatch
-    XCTAssertTrue(待办行.waitForExistence(timeout: 30), "列表没出来")
+    XCTAssertTrue(app.buttons["筛选待办"].waitForExistence(timeout: 30), "底栏没出来")
 
-    // 四个符号都在底栏, 不走 ···
+    // 点符号 = 进入该状态的跨文件汇总; 只出现该状态的条目, 按来源文件分组
     app.buttons["筛选待办"].firstMatch.tap()
-    XCTAssertTrue(待办行.waitForExistence(timeout: 3), "待办筛选没留下目标")
-    XCTAssertFalse(持续行.waitForExistence(timeout: 2), "待办筛选没滤掉持续")
+    XCTAssertTrue(待办项.waitForExistence(timeout: 5), "待办汇总里没有买牛奶")
+    XCTAssertTrue(app.staticTexts["甲"].waitForExistence(timeout: 3), "汇总没按来源文件分组")
+    XCTAssertFalse(持续项.waitForExistence(timeout: 2), "待办汇总混进了持续")
     app.buttons["筛选待办"].firstMatch.tap()  // 再点 = 取消
 
     app.buttons["筛选持续"].firstMatch.tap()
-    XCTAssertTrue(持续行.waitForExistence(timeout: 3), "持续筛选没留下目标")
-    XCTAssertFalse(待办行.waitForExistence(timeout: 2), "持续筛选没滤掉待办")
+    XCTAssertTrue(持续项.waitForExistence(timeout: 5), "持续汇总里没有写代码")
+    XCTAssertFalse(待办项.waitForExistence(timeout: 2), "持续汇总混进了待办")
     app.buttons["筛选持续"].firstMatch.tap()
 
     app.buttons["筛选暂缓"].firstMatch.tap()
-    XCTAssertTrue(暂缓行.waitForExistence(timeout: 3), "暂缓筛选没留下目标")
-    XCTAssertFalse(待办行.waitForExistence(timeout: 2), "暂缓筛选没滤掉待办")
+    XCTAssertTrue(暂缓项.waitForExistence(timeout: 5), "暂缓汇总里没有等一下")
+    XCTAssertFalse(待办项.waitForExistence(timeout: 2), "暂缓汇总混进了待办")
     app.buttons["筛选暂缓"].firstMatch.tap()
 
     app.buttons["筛选完成"].firstMatch.tap()
-    XCTAssertTrue(完成行.waitForExistence(timeout: 3), "完成筛选没留下目标")
-    XCTAssertFalse(持续行.waitForExistence(timeout: 2), "完成筛选没滤掉持续")
+    XCTAssertTrue(完成项.waitForExistence(timeout: 5), "完成汇总里没有干完了")
+    XCTAssertFalse(持续项.waitForExistence(timeout: 2), "完成汇总混进了持续")
+  }
+
+  /// 汇总点一行: 回到原文定位, 只高亮, 不进编辑 (不能弹键盘)。
+  func test汇总点行只定位不编辑() {
+    let 筛选 = app.buttons["筛选待办"].firstMatch
+    XCTAssertTrue(筛选.waitForExistence(timeout: 30), "底栏没出来")
+    筛选.tap()
+
+    let 项 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "买牛奶")
+    ).firstMatch
+    XCTAssertTrue(项.waitForExistence(timeout: 5), "汇总里没有买牛奶")
+    项.tap()
+
+    XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 15), "详情页没打开")
+    let 节点 = app.staticTexts.matching(
+      NSPredicate(format: "label CONTAINS %@", "买牛奶")
+    ).firstMatch
+    XCTAssertTrue(节点.waitForExistence(timeout: 5), "详情页没显示目标节点")
+    XCTAssertFalse(app.textFields.firstMatch.waitForExistence(timeout: 2), "汇总跳转进了编辑态")
   }
 }

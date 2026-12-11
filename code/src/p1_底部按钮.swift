@@ -42,12 +42,13 @@ enum 列表筛选: String, CaseIterable {
     }
   }
 
-  var 关键词: [String] {
+  /// 点这个符号时, 汇总视图看哪个状态。
+  var 对应状态: 待办状态 {
     switch self {
-    case .待办: return ["待办", "todo"]
-    case .持续: return ["持续", "进行", "ing", "doing"]
-    case .暂缓: return ["暂缓", "暂停", "hold", "等待", "延后"]
-    case .完成: return ["完成", "done", "已办"]
+    case .待办: return .待办
+    case .持续: return .持续
+    case .暂缓: return .暂缓
+    case .完成: return .完成
     }
   }
 }

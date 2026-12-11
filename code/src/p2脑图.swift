@@ -22,6 +22,8 @@ struct 脑图V: View {
   let 日记: 日记
   /// 从列表新建进来时, 直接编辑这一行 (原文行号)
   var 聚焦行: Int? = nil
+  /// 汇总页跳进来 = false: 只滚到并高亮那一行, 不进编辑态。
+  var 聚焦进编辑: Bool = true
   /// 点节点里的链接时, 由列表页把目标文件推进同一个导航栈
   var 打开文件: (String) -> Void = { _ in }
 
@@ -55,6 +57,8 @@ struct 脑图V: View {
   @State private var 链接出错: String?
   @State private var 搜索 = ""
   @State private var 待滚: String?
+  /// 汇总跳转后短暂高亮的那一行; 2 秒后自动清掉。
+  @State private var 高亮行id: String?
   @State private var 撤销栈: [String] = []
   @FocusState private var 焦点: String?
   @Environment(\.displayScale) private var 显示倍率
@@ -282,6 +286,13 @@ struct 脑图V: View {
           EdgeInsets(
             top: 0, leading: Theme.间距.s16, bottom: 0, trailing: Theme.间距.s16)
         )
+        // 从汇总跳进来时, 这一行短暂亮一下, 告诉用户落在哪。
+        .background {
+          if 高亮行id == 行.id {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+              .fill(Theme.accent.opacity(0.14))
+          }
+        }
         // 记每行在屏幕上的框, drop 落在哪一行/哪条缝自己算
         .background {
           GeometryReader { geo in
@@ -921,6 +932,26 @@ struct 脑图V: View {
     return nil
   }
 
+  /// 目标的祖先 id (从根到父); 找不到返回 nil。
+  private func 祖先路径(
+    of 目标: String, in 列表: [脑图节点], 路: [String] = []
+  ) -> [String]? {
+    for 节点 in 列表 {
+      if 节点.id == 目标 { return 路 }
+      if let 结果 = 祖先路径(of: 目标, in: 节点.子, 路: 路 + [节点.id]) {
+        return 结果
+      }
+    }
+    return nil
+  }
+
+  /// 展开目标的祖先, 否则滚过去时那一行根本没渲染。
+  private func 展开祖先(of 目标: String) {
+    if let 路 = 祖先路径(of: 目标, in: 树) {
+      折叠中.subtract(路)
+    }
+  }
+
   private func 所有节点(_ 列表: [脑图节点]) -> [脑图节点] {
     列表 + 列表.flatMap { 所有节点($0.子) }
   }
@@ -1084,7 +1115,17 @@ struct 脑图V: View {
       加载 = .完成
       打点.记(String(format: "打开 %@ %@ 总 %.0f ms", 名, 结果.来源, 总毫秒))
       if let 聚焦行, let 目标 = 按源行找(聚焦行, 在: 树) {
-        开始编辑(目标.id)
+        if 聚焦进编辑 {
+          开始编辑(目标.id)
+        } else {
+          展开祖先(of: 目标.id)
+          高亮行id = 目标.id
+          let 高亮 = 目标.id
+          Task {
+            try? await Task.sleep(for: .seconds(2))
+            if 高亮行id == 高亮 { withAnimation { 高亮行id = nil } }
+          }
+        }
         待滚 = 目标.id
       }
     } else {

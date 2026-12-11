@@ -222,7 +222,7 @@ final class 写回测试: XCTestCase {
     XCTAssertTrue(app.staticTexts["B"].waitForExistence(timeout: 5), "点结果没回到节点")
   }
 
-  /// 底部待办筛选: 只看含 todo/待办的, 点全部恢复。
+  /// 底部待办筛选: 跨文件汇总, 只出现有 todo 的条目; 再点回到日记列表。
   func test底部筛选() {
     let 带 = 目录.appendingPathComponent("带待办.dog")
     try? "todo 买牛奶\n".write(to: 带, atomically: true, encoding: .utf8)
@@ -232,18 +232,19 @@ final class 写回测试: XCTestCase {
     let 写回行 = app.cells.buttons.matching(
       NSPredicate(format: "label CONTAINS %@", "写回测试")
     ).firstMatch
-    let 待办行 = app.cells.buttons.matching(
-      NSPredicate(format: "label CONTAINS %@", "带待办")
-    ).firstMatch
     XCTAssertTrue(写回行.waitForExistence(timeout: 30), "列表没出来")
-    XCTAssertTrue(待办行.waitForExistence(timeout: 5), "带待办的日记没出来")
 
     app.buttons["筛选待办"].firstMatch.tap()
-    XCTAssertFalse(写回行.waitForExistence(timeout: 3), "待办筛选没滤掉无待办的")
-    XCTAssertTrue(待办行.waitForExistence(timeout: 3), "待办日记被误滤")
+    let 买牛奶 = app.cells.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "买牛奶")
+    ).firstMatch
+    XCTAssertTrue(买牛奶.waitForExistence(timeout: 5), "待办汇总里没有买牛奶")
+    XCTAssertTrue(app.staticTexts["带待办"].waitForExistence(timeout: 3), "汇总没按来源文件分组")
+    // 没有待办条目的日记不该出现在汇总里
+    XCTAssertFalse(app.staticTexts["写回测试"].waitForExistence(timeout: 2), "空日记进了汇总")
 
     app.buttons["筛选待办"].firstMatch.tap()  // 再点一次 = 取消
-    XCTAssertTrue(写回行.waitForExistence(timeout: 5), "再点待办没取消筛选")
+    XCTAssertTrue(写回行.waitForExistence(timeout: 5), "再点待办没回到日记列表")
   }
 
   /// 左滑删除 -> 回收站 -> 恢复, 文件回来了。
